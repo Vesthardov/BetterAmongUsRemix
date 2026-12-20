@@ -182,7 +182,8 @@ internal static class OptionsMenuBehaviourPatch
 
         tab.name = $"{name}Button";
         tab.DestroyTextTranslators();
-        tab.GetComponentInChildren<TextMeshPro>(true)?.SetText(name);
+        var tabText = tab.GetComponentInChildren<TextMeshPro>(true);
+        if (tabText != null) tabText.SetText(name);
         tab.gameObject.SetActive(true);
 
         var content = new GameObject($"{name}Tab");
@@ -199,23 +200,16 @@ internal static class OptionsMenuBehaviourPatch
         button.OnClick = new();
         button.OnClick.AddListener(() =>
         {
-            try
+            if (__instance == null || __instance.Tabs == null) return;
+
+            for (int i = 0; i < __instance.Tabs.Length; i++)
             {
-                for (int i = 0; i < __instance.Tabs.Length; i++)
+                var t = __instance.Tabs[i];
+                if (t == null) continue;
+                if (t.Content != null)
                 {
-                    var t = __instance.Tabs[i];
-                    if (t == null) continue;
-                    if (t.Content != null) t.Content.SetActive(i == index);
-                    if (t.Rollover != null)
-                    {
-                        if (i == index) t.Rollover.SetEnabledColors();
-                        else t.Rollover.SetDisabledColors();
-                    }
+                    t.Content.SetActive(i == index);
                 }
-            }
-            catch (Exception ex)
-            {
-                BAUPlugin.Logger.Error(ex);
             }
         });
 
