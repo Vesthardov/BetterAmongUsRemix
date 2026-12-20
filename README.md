@@ -1,134 +1,54 @@
-# ♻ BetterAmongUs ♻
+# ♻ BetterAmongUs Remix ♻
 
-A client-sided mod that enhances the experience for the popular game Among Us!
+A custom fork (remix) of **BetterAmongUs** with **Russian language support**, **Ping Stabilization**, **Automatic FPS Unlock**, improved anti-cheat checks, and compatibility with the latest **Among Us (`2026.12.1`)** version!
 
-<img width="700" height="500" alt="BetterAmongUs-Logo" src="/assets/BetterAmongUs-Logo.png" />
-
-</p>
 <p align="center">
+  <img width="700" height="500" alt="BetterAmongUs-Logo" src="/assets/BetterAmongUs-Logo.png" />
+</p>
 
-<div style="text-align: center;">
-    <a href="https://discord.gg/vjYrXpzNAn" target="_blank">
-        <img src="https://img.shields.io/badge/Discord%20-%231DA1F2.svg?&style=for-the-badge&logo=discord&logoColor=white&color=5662f6" width="200" height="50"/>
-    </a>
+<div align="center">
+  <a href="https://discord.gg/vjYrXpzNAn" target="_blank">
+    <img src="https://shields.io" width="220" height="50"/>
+  </a>
 </div>
 
-## Installation
-### For First-Time Installation:
+---
 
-1. **Download the Correct Version**: 
-   - Go to the [Releases](https://github.com/D1GQ/BetterAmongUs/releases) page
-   - **Choose the correct zip file** for your platform:
-     - Steam, Epic Games and Microsoft Store users: `BAU-Steam-Epic-MsStore-Ver.zip`
-     - itch.io users: `BAU-Itchio-Ver.zip `
+## ✨ What's New in This Remix
 
-2. **Extract the Files**:
-   - Extract the downloaded zip file to a temporary location
-
-3. **Install to Among Us Folder**:
-   - Navigate to your Among Us installation directory
-   - Copy ALL files and folders from the extracted zip into your Among Us folder
-   - Overwrite any existing files when prompted
-
-4. **Verify Installation**:
-   - Launch Among Us
-   - If installed correctly, you should see "BetterAmongUs" in the main menu
+* **Russian Language Support** — Toggle between English and Russian directly in *Better Options*.
+* **Ping Stabilization** — Optimizes network thread priority and UDP packet resend parameters for smoother gameplay.
+* **Automatic FPS Unlock** — Automatically disables VSync and unlocks FPS right on game startup.
+* **Latest Game Support** — Updated compatibility for **Among Us `2026.12.1`**.
+* **Bug Fixes & Anti-Cheat** — Fixed settings tab stability, uncensored in-game chat visibility, and enhanced RPC anti-cheat checks.
 
 ---
-### For Updating an Existing Installation:
 
-1. **Download the DLL File**:
-   - Go to the [Releases](https://github.com/D1GQ/BetterAmongUs/releases) page
-   - Download just the `BetterAmongUs.dll` file
+## 📥 Installation
 
-2. **Replace the Old DLL**:
-   - Navigate to your Among Us installation folder
-   - Go to: `BepInEx/plugins/`
-   - Replace the existing `BetterAmongUs.dll` with the newly downloaded one
+> **Important:** The Releases page of this repository provides **only the `BetterAmongUs.dll` file** (without `BepInEx` and `dotnet` folders).
 
-3. **Verify Update**:
-   - Launch Among Us
-   - Check that the mod version has been updated in the main menu
-
----
-### Linux Setup (Steam Only)
-
-Use Proton (9.0+) with these launch options:
-```
-WINEDLLOVERRIDES="winhttp=n,b" PROTON_NO_ESYNC=1 %command%
-```
-
-**Setup Steps:**
-1. Enable Proton in Steam → Properties → Compatibility → Force Proton 9.0+
-2. Copy all mod files into your Among Us directory
-3. Add the launch options above
-4. Install Protontricks and set `winhttp` as a library override in winecfg
+1. **Install the Base Mod First:**
+   - Download the full archive (`BAU-Steam-Epic-MsStore-Ver.zip` or `BAU-Itchio-Ver.zip`) from the original repository: **[D1GQ/BetterAmongUs Releases](https://github.com/D1GQ/BetterAmongUs/releases)**
+   - Extract all files and folders into your root `Among Us` installation directory.
+2. **Install the Remix DLL:**
+   - Download **`BetterAmongUs.dll`** from the **[Releases](../../releases)** section of this repository.
+   - Navigate to `Among Us\BepInEx\plugins\` and replace the existing `BetterAmongUs.dll` with the downloaded one.
+3. **Launch the Game:**
+   - Start Among Us via Steam / Epic Games and open *Settings → Better Options* to configure new features.
 
 ---
-### Android Setup
 
-1. **Download Starlight**:
-   - Go to the Google Play Store
-   - Search for an app called **Starlight**
-   - Download and install it
+## 🎮 Supported Game Versions
 
-2. **Install BAU Through Starlight**:
-   - Open Starlight and install BetterAmongUs through it
+- ✅ AU **v2026.12.1**: (**BetterAmongUs Remix v1.3.4**)
+- ✅ AU **v19.0.0** / **v2026.9.29**: (Original BAU v1.3.4)
+- ✅ AU **v18.0.0** / **v2026.8.18**: (BAU v1.3.3 Hotfix 1)
+- ✅ AU **v17.2.0** / **v2026.3.17**: (BAU v1.3.3)
 
-3. **Run the Mod Profile**:
-   - Launch the mod profile to start playing with BetterAmongUs
+---
 
-## Supported Platforms
-- ✅ Steam
-- ✅ Linux + Steam
-- ✅ Epic Games
-- ✅ Microsoft Store
-- ✅ itch.io
-- ✅ Android
-- ❌ iOS
-- ❌ Xbox/Playstation/Switch
-
-## Supported Game Versions
-- ✅ AU **v19.0.0** / **v2026.9.29**: (BAU v1.3.4) >
-- ✅ AU **v18.0.0** / **v2026.8.18**: (BAU v1.3.3 Hotfix 1) >
-- ✅ AU **v17.2.0** / **v2026.3.17**: (BAU v1.3.3) >
-- ✅ AU **v17.1.0** / **v2025.11.18**: (BAU v1.3.1) >
-- ✅ AU **v17.0.1** / **v2025.10.14**: (BAU v1.3.0) >
-- ✅ AU **v16.1.0** / **v2025.6.10**: (BAU v1.2.0 Beta 1) >
-- ✅ AU **v16.0.0** / **v2025.3.25**: (BAU v1.1.6 Beta 1) >
-- ✅ AU **v2024.11.26**: >
-- ✅ AU **v2024.10.29**: >
-- ✅ AU **v2024.9.4**: >
-- ✅ AU **v2024.8.13**: >
-- ✅ AU **v2024.6.18**: (BAU v1.0.0) >
-- ❌ AU **v2024.3.5**: or Below <
-
-## Features
-
-BetterAmongUs adds a variety of improvements and tools to Among Us:
-
-* **Anti-Cheat** - Detect and block invalid actions, RPCs, and known cheats.
-* **Host Tools** - Additional options and controls for hosts.
-* **Better Options** - More ways to customize your game.
-* **Commands** - Commands for managing and interacting with the game.
-* **Client Improvements** - Various client-side improvements and quality-of-life changes.
-* **And More** - Additional features and improvements.
-
-<img width="700" height="500" alt="freeplay-promo" src="/assets/freeplay-promo.png" />
-
-## Anti-Cheat
-
-BetterAmongUs includes a client-side anti-cheat that works for both hosts and non-hosts.
-
-### Features
-
-* Detect invalid actions and RPCs.
-* Cancel invalid actions and RPCs.
-* Detect known cheat clients.
-* Store information about detected players.
-* Additional checks to help prevent cheating.
-
-## Commands
+## 💬 Commands
 
 * `/help` - Show command help.
 * `/commands` - List all available commands.
@@ -143,17 +63,36 @@ BetterAmongUs includes a client-side anti-cheat that works for both hosts and no
 * `/removeplayer {identifier}` - Remove a player from local Anti-Cheat data by Friend Code or HashPuid.
 * `/removeall` - Remove all players from local Anti-Cheat data.
 
+---
+
+## 🇷🇺 Описание и установка (На русском)
+
+**BetterAmongUs Remix** — улучшенный форк клиентского мода **BetterAmongUs** с поддержкой новой версии **Among Us (`2026.12.1`)**, русским языком, стабилизацией пинга и авто-анлоком FPS.
+
+### Что добавлено в ремиксе:
+* **Русский язык** — переключение интерфейса мода между английским и русским в настройках (*Better Options*).
+* **Стабилизация пинга** — оптимизация сетевого соединения, приоритета процесса и переотправки UDP-пакетов.
+* **Автоматическая разблокировка FPS** — отключение вертикальной синхронизации и снятие лимита кадров сразу при входе в игру.
+* **Поддержка Among Us `2026.12.1`** — убраны предупреждения о несовместимости версий.
+* **Исправления** — улучшена стабильность меню настроек, убрана цензура чата в геймплее и доработан античит RPC.
+
+### Как установить:
+1. **Сначала установите базовый мод от оригинального автора:**
+   - Скачайте полный архив (`BAU-Steam-Epic-MsStore-Ver.zip`) со страницы **[D1GQ/BetterAmongUs Releases](https://github.com/D1GQ/BetterAmongUs/releases)**.
+   - Распакуйте все папки и файлы из архива в корневую папку с `Among Us.exe`.
+2. **Установите файл ремикса:**
+   - Скачайте **`BetterAmongUs.dll`** из раздела **[Releases](../../releases)** этого репозитория.
+   - Перейдите в папку `Among Us\BepInEx\plugins\` и замените стандартный `BetterAmongUs.dll` на скачанный.
+3. **Запустите игру** через Steam или Epic Games.
+
+---
+
 ## Credits
 
-A huge thank you to everyone who contributed to making BetterAmongUs a reality!
-
-- **Head Developer**: [D1GQ](https://github.com/D1GQ)
-- **Contributor**: [Nyx](https://github.com/DeveloperNyx)
-- **Contributor**: [At0mBomba](https://github.com/At0mBomba)
-
-## Contacts
-betterauofficial@gmail.com
+- **Original Head Developer**: [D1GQ](https://github.com/D1GQ)
+- **Original Contributors**: [Nyx](https://github.com/DeveloperNyx), [At0mBomba](https://github.com/At0mBomba)
+- **Remix Maintainer**: [Vesthardov](https://github.com)
 
 ## Disclaimer
 
-**BetterAmongUs** is an unofficial, fan-made mod for **Among Us**. It is not affiliated with, endorsed by, or associated with **InnerSloth LLC** or the official **Among Us** game. All trademarks and copyrights related to **Among Us** are the property of **InnerSloth LLC**. This mod is created purely for entertainment purposes and to enhance the gaming experience!
+**BetterAmongUs Remix** is an unofficial, fan-made mod for **Among Us**. It is not affiliated with, endorsed by, or associated with **InnerSloth LLC** or the official **Among Us** game. All trademarks and copyrights related to **Among Us** are the property of **InnerSloth LLC**. This mod is created purely for entertainment purposes and to enhance the gaming experience!
