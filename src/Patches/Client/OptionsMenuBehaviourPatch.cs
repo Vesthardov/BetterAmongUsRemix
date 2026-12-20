@@ -165,7 +165,7 @@ internal static class OptionsMenuBehaviourPatch
 
     private static TabGroup CreateTabPage(OptionsMenuBehaviour __instance, string name)
     {
-        var tabPrefab = __instance.Tabs[^1];
+        var tabPrefab = __instance.Tabs[0];
         var tab = UnityEngine.Object.Instantiate(tabPrefab, tabPrefab.transform.parent);
 
         tab.name = $"{name}Button";
@@ -189,8 +189,17 @@ internal static class OptionsMenuBehaviourPatch
         {
             try
             {
-                tab.Rollover.SetEnabledColors();
-                __instance.OpenTabGroup(index);
+                for (int i = 0; i < __instance.Tabs.Length; i++)
+                {
+                    var t = __instance.Tabs[i];
+                    if (t == null) continue;
+                    if (t.Content != null) t.Content.SetActive(i == index);
+                    if (t.Rollover != null)
+                    {
+                        if (i == index) t.Rollover.SetEnabledColors();
+                        else t.Rollover.SetDisabledColors();
+                    }
+                }
             }
             catch (Exception ex)
             {
