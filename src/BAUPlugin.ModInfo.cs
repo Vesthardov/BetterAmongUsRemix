@@ -57,7 +57,7 @@ internal partial class BAUPlugin
         /// <summary>
         /// The GUID (Globally Unique Identifier) of BAU.
         /// </summary>
-        internal const string PLUGIN_GUID = "com.vesthardov.betteramongusremix";
+        internal const string PLUGIN_GUID = "com.d1gq.betteramongus";
 
         /// <summary>
         /// Gets the list of supported Among Us versions.
