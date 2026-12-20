@@ -1,4 +1,4 @@
-﻿using Semver;
+using Semver;
 using System.Reflection;
 
 namespace BetterAmongUs;
@@ -52,18 +52,19 @@ internal partial class BAUPlugin
         /// <summary>
         /// The name of BAU.
         /// </summary>
-        internal const string PLUGIN_NAME = "BetterAmongUs";
+        internal const string PLUGIN_NAME = "BetterAmongUsRemix";
 
         /// <summary>
         /// The GUID (Globally Unique Identifier) of BAU.
         /// </summary>
-        internal const string PLUGIN_GUID = "com.d1gq.betteramongus";
+        internal const string PLUGIN_GUID = "com.vesthardov.betteramongusremix";
 
         /// <summary>
         /// Gets the list of supported Among Us versions.
         /// </summary>
         internal static string[] SupportedAmongUsVersions =
         [
+            "2026.12.1",
             "2026.9.29"
         ];
 
@@ -75,18 +76,13 @@ internal partial class BAUPlugin
         /// <summary>
         /// The Discord invite URL for BAU.
         /// </summary>
-        internal const string DISCORD = "https://discord.gg/vjYrXpzNAn";
+        internal const string DISCORD = "https://discord.gg";
 
         /// <summary>
         /// Indicator rather that BAU is running on Starlight for Android.
         /// </summary>
         internal static readonly bool Starlight = OperatingSystem.IsAndroid();
 
-        /// <summary>
-        /// Retrieves metadata from the assembly attributes.
-        /// </summary>
-        /// <param name="key">The metadata key to retrieve.</param>
-        /// <returns>The metadata value, or an empty string if not found.</returns>
         private static string GetAssemblyMetadata(string key)
         {
             var attribute = Assembly
@@ -96,9 +92,6 @@ internal partial class BAUPlugin
             return attribute?.Value ?? string.Empty;
         }
 
-        /// <summary>
-        /// The assembly associated to this mod.
-        /// </summary>
         internal static Assembly Assembly
         {
             get
@@ -111,14 +104,8 @@ internal partial class BAUPlugin
             }
         }
 
-        /// <summary>
-        /// Contains constants for Among Us.
-        /// </summary>
         internal static class AmongUs
         {
-            /// <summary>
-            /// The process name of the Among Us executable.
-            /// </summary>
             internal const string PROCESS_NAME = "Among Us.exe";
         }
     }
