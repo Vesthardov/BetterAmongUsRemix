@@ -1,4 +1,4 @@
-﻿using BetterAmongUs.Attributes;
+using BetterAmongUs.Attributes;
 using BetterAmongUs.Enums;
 using BetterAmongUs.Generated;
 using BetterAmongUs.Modules.Support;
@@ -113,8 +113,20 @@ internal abstract class RPCHandler
         catchedHandlerFlag = handlerFlag;
         bool cancel = false;
 
+        if (handlerFlag != HandlerFlag.HandleGameDataTag && sender != null && !sender.AmOwner)
+        {
+            if (IsSuspiciousRpcSignature(calledId, sender, reader, handlerFlag))
+            {
+                BAUPlugin.Logger.LogCheat($"{sender.ExtendedData()?.RealName ?? sender.name} [{handlerFlag}] Flagged by Malum/RPC heuristic: CallId={calledId}");
+                if (handlerFlag == HandlerFlag.AntiCheatCancel || handlerFlag == HandlerFlag.BetterHost)
+                    return false;
+            }
+        }
+
         foreach (var handler in allHandlers)
         {
+            if (handler == null) continue;
+
             if (handlerFlag != HandlerFlag.HandleGameDataTag && calledId == handler.CallId)
             {
                 if (BAUModdedSupportFlags.HasFlag(BAUModdedSupportFlags.Disable_RPCHandler + handler.GetType().Name)
@@ -170,6 +182,39 @@ internal abstract class RPCHandler
         }
 
         return !cancel;
+    }
+
+    /// <summary>
+    /// Checks incoming RPC signatures for anomalies and cheat-menu patterns.
+    /// </summary>
+    private static bool IsSuspiciousRpcSignature(byte calledId, PlayerControl sender, MessageReader reader, HandlerFlag handlerFlag)
+    {
+        if (reader == null) return true;
+
+        bool isKnownVanilla = Enum.IsDefined(typeof(RpcCalls), calledId);
+        bool isKnownCustom = Enum.IsDefined(typeof(CustomRPC), calledId);
+        if (!isKnownVanilla && !isKnownCustom)
+            return true;
+
+        if (calledId == (byte)RpcCalls.SendChat && GameState.IsLobby && sender.Data?.IsDead == true)
+            return true;
+
+        if (calledId == (byte)RpcCalls.MurderPlayer && sender.Data?.Role?.IsImpostor != true)
+            return true;
+
+        if (calledId == (byte)RpcCalls.SetLevel && reader.BytesRemaining >= 4)
+        {
+            int pos = reader.Position;
+            uint level = reader.ReadUInt32();
+            reader.Position = pos;
+            if (level > 10000)
+                return true;
+        }
+
+        if (handlerFlag == HandlerFlag.BetterHost && !GameState.IsHost)
+            return false;
+
+        return false;
     }
 
     /// <summary>
