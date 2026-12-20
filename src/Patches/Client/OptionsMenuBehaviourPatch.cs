@@ -57,10 +57,8 @@ internal static class OptionsMenuBehaviourPatch
             var udpConn = __instance.connection.TryCast<UnityUdpClientConnection>();
             if (udpConn != null)
             {
-                if (udpConn.ResendTimeout > 150)
-                    udpConn.ResendTimeout = 150;
-                if (udpConn.KeepAliveInterval > 1000)
-                    udpConn.KeepAliveInterval = 1000;
+                udpConn.KeepAliveInterval = 1000;
+                udpConn.ResendPingMultiplier = 1.2f;
             }
         }
     }
