@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<TargetFramework>net6.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
@@ -7,6 +7,8 @@
 		<OutputType>Library</OutputType>
 		<LangVersion>preview</LangVersion>
 		<Configurations>Debug;Release;Beta</Configurations>
+		<AssemblyName>BetterAmongUsRemix</AssemblyName>
+		<RootNamespace>BetterAmongUs</RootNamespace>
 	</PropertyGroup>
 
 	<!-- Apply Null Notation Restrictions -->
@@ -25,7 +27,7 @@
 		<GeneratedOutputDir>$(MSBuildProjectDirectory)\build\Generated</GeneratedOutputDir>
 	</PropertyGroup>
 
-	<Target Name="GenerateTranslationKeys" BeforeTargets="BeforeBuild">
+	<Target Name="GenerateTranslationKeys" BeforeTargets="BeforeBuild" Condition="$([MSBuild]::IsOsPlatform(Windows))">
 		<MakeDir Directories="$(GeneratedOutputDir)" Condition="!Exists('$(GeneratedOutputDir)')" />
 
 		<Exec Command="powershell.exe -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\build\GenerateTranslationStrings.ps1&quot; -JsonPath &quot;$(TranslationJsonPath)&quot; -OutputPath &quot;$(GeneratedOutputDir)\$(TranslationKeysClassName).cs&quot; -ProjectDir &quot;$(MSBuildProjectDirectory)&quot;" IgnoreExitCode="true">
@@ -68,7 +70,6 @@
 
 	<!-- Copy Mod to Game Folder -->
 	<Target Name="CopyModToGame" AfterTargets="PostBuildEvent" Condition="'$(CopyToGame)' == 'true'" DependsOnTargets="ReadGamePath">
-
 		<Copy SourceFiles="$(TargetDir)$(AssemblyName).dll" DestinationFolder="$(GamePath)" SkipUnchangedFiles="true" Condition="'$(GamePath)' != '' and Exists('$(GamePath)')">
 			<Output TaskParameter="CopiedFiles" ItemName="CopiedMods" />
 		</Copy>
@@ -80,7 +81,7 @@
 
 	<!-- NuGet Core Packages -->
 	<ItemGroup>
-		<PackageReference Include="AmongUs.GameLibs.Steam" Version="2026.9.29" />
+		<PackageReference Include="AmongUs.GameLibs.Steam" Version="2026.12.1" />
 		<PackageReference Include="BepInEx.IL2CPP.MSBuild" Version="2.0.1">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
