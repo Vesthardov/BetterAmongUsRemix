@@ -11,6 +11,8 @@ using BetterAmongUs.Patches.Gameplay.UI.Chat;
 using BetterAmongUs.Utilities;
 using BetterAmongUs.Utilities.Extension;
 using HarmonyLib;
+using Hazel.Udp;
+using InnerNet;
 using System.Diagnostics;
 using TMPro;
 using UnityEngine;
@@ -35,6 +37,31 @@ internal static class OptionsMenuBehaviourPatch
         catch (Exception ex)
         {
             BAUPlugin.Logger.Error(ex);
+        }
+    }
+
+    [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.FixedUpdate))]
+    [HarmonyPostfix]
+    private static void InnerNetClient_FixedUpdate_Postfix(InnerNetClient __instance)
+    {
+        if (!BAUConfigs.PingStabilization.Value)
+            return;
+
+        if (__instance.MinSendInterval > 0.008f)
+        {
+            __instance.MinSendInterval = 0.008f;
+        }
+
+        if (__instance.connection != null)
+        {
+            var udpConn = __instance.connection.TryCast<UnityUdpClientConnection>();
+            if (udpConn != null)
+            {
+                if (udpConn.ResendTimeout > 150)
+                    udpConn.ResendTimeout = 150;
+                if (udpConn.KeepAliveInterval > 1000)
+                    udpConn.KeepAliveInterval = 1000;
+            }
         }
     }
 
@@ -106,13 +133,22 @@ internal static class OptionsMenuBehaviourPatch
     {
         bool enabled = BAUConfigs.PingStabilization.Value;
         Application.runInBackground = enabled;
+        Time.fixedDeltaTime = enabled ? 0.01f : 0.02f;
+
+        try
+        {
+            using var proc = Process.GetCurrentProcess();
+            proc.PriorityClass = enabled ? ProcessPriorityClass.High : ProcessPriorityClass.Normal;
+        }
+        catch
+        {
+        }
 
         if (AmongUsClient.Instance != null)
         {
-            AmongUsClient.Instance.MinSendInterval = enabled ? 0.015f : 0.05f;
+            AmongUsClient.Instance.MinSendInterval = enabled ? 0.008f : 0.05f;
         }
     }
-
     private static void SendBetterRpcAction()
     {
         if (!GameState.IsInGame)
