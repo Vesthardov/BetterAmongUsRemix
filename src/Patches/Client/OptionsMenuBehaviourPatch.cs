@@ -58,11 +58,6 @@ internal static class OptionsMenuBehaviourPatch
         if (!BAUConfigs.PingStabilization.Value)
             return;
 
-        if (__instance.MinSendInterval > 0.016f)
-        {
-            __instance.MinSendInterval = 0.016f;
-        }
-
         if (__instance.connection != null && __instance.connection.Pointer != _configuredConnectionPtr)
         {
             var udpConn = __instance.connection.TryCast<UnityUdpClientConnection>();
@@ -156,7 +151,7 @@ internal static class OptionsMenuBehaviourPatch
 
         if (AmongUsClient.Instance != null)
         {
-            AmongUsClient.Instance.MinSendInterval = enabled ? 0.016f : 0.05f;
+            AmongUsClient.Instance.MinSendInterval = 0.05f;
         }
     }
     private static void SendBetterRpcAction()
