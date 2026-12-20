@@ -210,12 +210,7 @@ internal static class Translator
     internal static SupportedLangs GetTargetLanguageId(bool useConsoleLanguage = false)
     {
         if (useConsoleLanguage) return SupportedLangs.English;
-        if (ModLanguageOverride.HasValue) return ModLanguageOverride.Value;
-        if (BAUConfigs.ForceOwnLanguage.Value) return GetUserSystemLanguage();
-
-        return TranslationController.InstanceExists ?
-            TranslationController.Instance.currentLanguage.languageID :
-            SupportedLangs.English;
+        return BAUConfigs.ForceOwnLanguage.Value ? SupportedLangs.Russian : SupportedLangs.English;
     }
 
     internal static SupportedLangs GetUserSystemLanguage()
@@ -230,7 +225,7 @@ internal static class Translator
                 string name when name.StartsWith("zh") => SupportedLangs.SChinese,
                 string name when name.StartsWith("ru") => SupportedLangs.Russian,
                 string name when name.StartsWith("en") => SupportedLangs.English,
-                _ => TranslationController.Instance.currentLanguage.languageID
+                _ => TranslationController.InstanceExists ? TranslationController.Instance.currentLanguage.languageID : SupportedLangs.English
             };
         }
         catch
