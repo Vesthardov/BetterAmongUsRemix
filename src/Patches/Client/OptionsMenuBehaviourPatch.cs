@@ -59,6 +59,7 @@ internal static class OptionsMenuBehaviourPatch
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_UnlockFPS, BAUConfigs.UnlockFPS, 1, __instance, UpdateFrameRate);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ShowFPS, BAUConfigs.ShowFPS, 1, __instance);
 
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_PingStabilization, BAUConfigs.PingStabilization, 2, __instance, ApplyPingStabilization);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_MinimapIcons, BAUConfigs.MinimapIcons, 2, __instance, () =>
         {
             if (GameState.IsInGame) MiniMapBehaviourPatch.ForceCloseMiniMap();
@@ -99,6 +100,17 @@ internal static class OptionsMenuBehaviourPatch
             }
             return !cannotSwitch;
         });
+    }
+
+    internal static void ApplyPingStabilization()
+    {
+        bool enabled = BAUConfigs.PingStabilization.Value;
+        Application.runInBackground = enabled;
+
+        if (AmongUsClient.Instance != null)
+        {
+            AmongUsClient.Instance.MinSendInterval = enabled ? 0.015f : 0.05f;
+        }
     }
 
     private static void SendBetterRpcAction()
