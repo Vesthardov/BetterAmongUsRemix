@@ -26,12 +26,6 @@ internal static class OptionsMenuBehaviourPatch
     [HarmonyPostfix]
     private static void Start_Postfix(OptionsMenuBehaviour __instance)
     {
-        if (BetterOptionsTab != null)
-        {
-            UnityEngine.Object.Destroy(BetterOptionsTab.gameObject);
-            BetterOptionsTab = null;
-        }
-
         BetterOptionsTab = CreateTabPage(__instance, TranslationStrings.BetterOption.LocalizedString);
         SetupAllClientOptions(__instance);
         UpdateTabPositions(__instance);
@@ -44,17 +38,10 @@ internal static class OptionsMenuBehaviourPatch
 
         ClientOptionItem.ClientOptions.Clear();
 
-        ClientOptionItem.CreateButton(
-            TranslationStrings.BetterOption_LanguageToggle,
-            1,
-            __instance,
-            () => ToggleLanguageEN_RU(__instance)
-        );
-
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_AntiCheat, BAUConfigs.AntiCheat, 1, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_SendBetterRpc, BAUConfigs.SendBetterRpc, 1, __instance, SendBetterRpcAction);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_BetterNotifications, BAUConfigs.BetterNotifications, 1, __instance, BetterNotificationManager.ClearNotifications);
-        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ForceOwnLanguage, BAUConfigs.ForceOwnLanguage, 1, __instance);
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ForceOwnLanguage, BAUConfigs.ForceOwnLanguage, 1, __instance, ToggleLanguageSafe);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ChatDarkMode, BAUConfigs.ChatDarkMode, 1, __instance, ChatPatch.SetChatTheme);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ChatInGame, BAUConfigs.ChatInGameplay, 1, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_LobbyInfo, BAUConfigs.LobbyPlayerInfo, 1, __instance);
@@ -92,23 +79,11 @@ internal static class OptionsMenuBehaviourPatch
         });
     }
 
-    private static void ToggleLanguageEN_RU(OptionsMenuBehaviour __instance)
+    private static void ToggleLanguageSafe()
     {
-        var current = Translator.GetTargetLanguageId();
-        Translator.ModLanguageOverride = current == SupportedLangs.Russian
-            ? SupportedLangs.English
-            : SupportedLangs.Russian;
-
-        if (BetterOptionsTab != null && BetterOptionsTab.Content != null)
-        {
-            for (int i = BetterOptionsTab.Content.transform.childCount - 1; i >= 0; i--)
-            {
-                UnityEngine.Object.Destroy(BetterOptionsTab.Content.transform.GetChild(i).gameObject);
-            }
-
-            BetterOptionsTab.GetComponentInChildren<TextMeshPro>(true)?.SetText(TranslationStrings.BetterOption.LocalizedString);
-            SetupAllClientOptions(__instance);
-        }
+        Translator.ModLanguageOverride = BAUConfigs.ForceOwnLanguage.Value
+            ? SupportedLangs.Russian
+            : SupportedLangs.English;
     }
 
     private static void SendBetterRpcAction()
