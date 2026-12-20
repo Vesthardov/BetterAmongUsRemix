@@ -23,6 +23,7 @@ namespace BetterAmongUs.Patches.Client;
 internal static class OptionsMenuBehaviourPatch
 {
     internal static TabGroup? BetterOptionsTab { get; private set; }
+    private static IntPtr _configuredConnectionPtr = IntPtr.Zero;
 
     [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.Start))]
     [HarmonyPostfix]
@@ -40,6 +41,16 @@ internal static class OptionsMenuBehaviourPatch
         }
     }
 
+    [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.OpenTabGroup))]
+    [HarmonyPrefix]
+    private static void OpenTabGroup_Prefix(OptionsMenuBehaviour __instance, int index)
+    {
+        if (BetterOptionsTab != null && BetterOptionsTab.Content != null)
+        {
+            BetterOptionsTab.Content.SetActive(false);
+        }
+    }
+
     [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.FixedUpdate))]
     [HarmonyPostfix]
     private static void InnerNetClient_FixedUpdate_Postfix(InnerNetClient __instance)
@@ -47,18 +58,19 @@ internal static class OptionsMenuBehaviourPatch
         if (!BAUConfigs.PingStabilization.Value)
             return;
 
-        if (__instance.MinSendInterval > 0.008f)
+        if (__instance.MinSendInterval > 0.016f)
         {
-            __instance.MinSendInterval = 0.008f;
+            __instance.MinSendInterval = 0.016f;
         }
 
-        if (__instance.connection != null)
+        if (__instance.connection != null && __instance.connection.Pointer != _configuredConnectionPtr)
         {
             var udpConn = __instance.connection.TryCast<UnityUdpClientConnection>();
             if (udpConn != null)
             {
-                udpConn.KeepAliveInterval = 1000;
-                udpConn.ResendPingMultiplier = 1.2f;
+                _configuredConnectionPtr = __instance.connection.Pointer;
+                udpConn.KeepAliveInterval = 1500;
+                udpConn.ResendPingMultiplier = 1.35f;
             }
         }
     }
@@ -131,7 +143,7 @@ internal static class OptionsMenuBehaviourPatch
     {
         bool enabled = BAUConfigs.PingStabilization.Value;
         Application.runInBackground = enabled;
-        Time.fixedDeltaTime = enabled ? 0.01f : 0.02f;
+        _configuredConnectionPtr = IntPtr.Zero;
 
         try
         {
@@ -144,7 +156,7 @@ internal static class OptionsMenuBehaviourPatch
 
         if (AmongUsClient.Instance != null)
         {
-            AmongUsClient.Instance.MinSendInterval = enabled ? 0.008f : 0.05f;
+            AmongUsClient.Instance.MinSendInterval = enabled ? 0.016f : 0.05f;
         }
     }
     private static void SendBetterRpcAction()
