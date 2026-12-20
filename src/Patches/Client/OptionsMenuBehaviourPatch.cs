@@ -26,9 +26,16 @@ internal static class OptionsMenuBehaviourPatch
     [HarmonyPostfix]
     private static void Start_Postfix(OptionsMenuBehaviour __instance)
     {
-        BetterOptionsTab = CreateTabPage(__instance, TranslationStrings.BetterOption.LocalizedString);
-        SetupAllClientOptions(__instance);
-        UpdateTabPositions(__instance);
+        try
+        {
+            BetterOptionsTab = CreateTabPage(__instance, TranslationStrings.BetterOption.LocalizedString);
+            SetupAllClientOptions(__instance);
+            UpdateTabPositions(__instance);
+        }
+        catch (Exception ex)
+        {
+            BAUPlugin.Logger.Error(ex);
+        }
     }
 
     private static void SetupAllClientOptions(OptionsMenuBehaviour __instance)
@@ -41,18 +48,33 @@ internal static class OptionsMenuBehaviourPatch
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_AntiCheat, BAUConfigs.AntiCheat, 1, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_SendBetterRpc, BAUConfigs.SendBetterRpc, 1, __instance, SendBetterRpcAction);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_BetterNotifications, BAUConfigs.BetterNotifications, 1, __instance, BetterNotificationManager.ClearNotifications);
-        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ForceOwnLanguage, BAUConfigs.ForceOwnLanguage, 1, __instance, ToggleLanguageSafe);
-        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ChatDarkMode, BAUConfigs.ChatDarkMode, 1, __instance, ChatPatch.SetChatTheme);
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ForceOwnLanguage, BAUConfigs.ForceOwnLanguage, 1, __instance);
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ChatDarkMode, BAUConfigs.ChatDarkMode, 1, __instance, () =>
+        {
+            if (GameState.IsInGame) ChatPatch.SetChatTheme();
+        });
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ChatInGame, BAUConfigs.ChatInGameplay, 1, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_LobbyInfo, BAUConfigs.LobbyPlayerInfo, 1, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_LobbyTheme, BAUConfigs.DisableLobbyTheme, 1, __instance, ToggleLobbyTheme);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_UnlockFPS, BAUConfigs.UnlockFPS, 1, __instance, UpdateFrameRate);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ShowFPS, BAUConfigs.ShowFPS, 1, __instance);
 
-        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_MinimapIcons, BAUConfigs.MinimapIcons, 2, __instance, MiniMapBehaviourPatch.ForceCloseMiniMap);
-        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_BetterMinimapColors, BAUConfigs.BetterMinimapColors, 2, __instance, MiniMapBehaviourPatch.ForceCloseMiniMap);
-        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_VentColorGroups, BAUConfigs.VentColorGroups, 2, __instance, MiniMapBehaviourPatch.ForceCloseMiniMap);
-        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_BetterColorblindText, BAUConfigs.BetterColorblindText, 2, __instance, CosmeticsLayerPatch.UpdateAllColorblindText);
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_MinimapIcons, BAUConfigs.MinimapIcons, 2, __instance, () =>
+        {
+            if (GameState.IsInGame) MiniMapBehaviourPatch.ForceCloseMiniMap();
+        });
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_BetterMinimapColors, BAUConfigs.BetterMinimapColors, 2, __instance, () =>
+        {
+            if (GameState.IsInGame) MiniMapBehaviourPatch.ForceCloseMiniMap();
+        });
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_VentColorGroups, BAUConfigs.VentColorGroups, 2, __instance, () =>
+        {
+            if (GameState.IsInGame) MiniMapBehaviourPatch.ForceCloseMiniMap();
+        });
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_BetterColorblindText, BAUConfigs.BetterColorblindText, 2, __instance, () =>
+        {
+            if (GameState.IsInGame) CosmeticsLayerPatch.UpdateAllColorblindText();
+        });
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_CompressSettingFiles, BAUConfigs.CompressSettingFiles, 2, __instance, ConvertAllSettingFiles);
 
         if (!BAUPlugin.ModInfo.Starlight)
@@ -79,13 +101,6 @@ internal static class OptionsMenuBehaviourPatch
         });
     }
 
-    private static void ToggleLanguageSafe()
-    {
-        Translator.ModLanguageOverride = BAUConfigs.ForceOwnLanguage.Value
-            ? SupportedLangs.Russian
-            : SupportedLangs.English;
-    }
-
     private static void SendBetterRpcAction()
     {
         if (!GameState.IsInGame)
@@ -100,7 +115,7 @@ internal static class OptionsMenuBehaviourPatch
 
     private static void ToggleLobbyTheme()
     {
-        if (GameState.IsLobby && !BAUConfigs.DisableLobbyTheme.Value)
+        if (GameState.IsLobby && !BAUConfigs.DisableLobbyTheme.Value && LobbyBehaviour.Instance != null)
         {
             SoundManager.instance.CrossFadeSound("MapTheme", LobbyBehaviour.Instance.MapTheme, 0.5f, 1.5f);
         }
@@ -172,8 +187,15 @@ internal static class OptionsMenuBehaviourPatch
         button.OnClick = new();
         button.OnClick.AddListener(() =>
         {
-            tab.Rollover.SetEnabledColors();
-            __instance.OpenTabGroup(index);
+            try
+            {
+                tab.Rollover.SetEnabledColors();
+                __instance.OpenTabGroup(index);
+            }
+            catch (Exception ex)
+            {
+                BAUPlugin.Logger.Error(ex);
+            }
         });
 
         return tab;
@@ -182,13 +204,13 @@ internal static class OptionsMenuBehaviourPatch
     private static void UpdateTabPositions(OptionsMenuBehaviour __instance)
     {
         Vector3 basePos = new(0f, !GameState.InGame ? 0 : 2.5f, -1f);
-        const float buttonSpacing = 0.6f;
-        const float buttonWidth = 1.0f;
+        const float buttonSpacing = 0.45f;
+        const float buttonWidth = 0.95f;
 
         int activeCount = 0;
         foreach (var tabButton in __instance.Tabs)
         {
-            if (tabButton.gameObject.activeInHierarchy) activeCount++;
+            if (tabButton != null && tabButton.gameObject.activeInHierarchy) activeCount++;
         }
 
         if (activeCount == 0)
@@ -200,7 +222,7 @@ internal static class OptionsMenuBehaviourPatch
         int activeIndex = 0;
         foreach (var tabButton in __instance.Tabs)
         {
-            if (!tabButton.gameObject.activeInHierarchy) continue;
+            if (tabButton == null || !tabButton.gameObject.activeInHierarchy) continue;
 
             float xPos = startX + activeIndex * (buttonWidth + buttonSpacing);
             tabButton.transform.localPosition = new Vector3(xPos, basePos.y, basePos.z);
