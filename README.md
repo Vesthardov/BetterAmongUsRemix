@@ -91,7 +91,7 @@ A custom fork (remix) of **BetterAmongUs** with **Russian language support**, **
 
 - **Original Head Developer**: [D1GQ](https://github.com/D1GQ)
 - **Original Contributors**: [Nyx](https://github.com/DeveloperNyx), [At0mBomba](https://github.com/At0mBomba)
-- **Remix Maintainer**: [Vesthardov](https://github.com)
+- **Remix Maintainer**: [Vesthardov](https://github.com/Vesthardov)
 
 ## Disclaimer
 
