@@ -81,7 +81,6 @@ internal partial class BAUPlugin : BasePlugin
     private static ManualLogSource? _manualLogSource;
 
     public override void Load()
-public override void Load()
     {
         Instance = this;
 
@@ -117,6 +116,9 @@ public override void Load()
         Application.targetFrameRate = 999;
     }
 
+    /// <summary>
+    /// Runs when the BepInEx Chainloader has finished.
+    /// </summary>
     private void OnChainloaderFinished()
     {
         if (BAUModdedSupportEvents.OnBAULoadEvent.InvokeAll(this).Any(b => b == false))
@@ -141,38 +143,6 @@ public override void Load()
 
         string SupportedVersions = string.Join(" ", ModInfo.SupportedAmongUsVersions);
         Logger.Log($"BetterAmongUsRemix {ModInfo.VERSION_STRING}-{ModInfo.BuildDate} - [{AppVersion} --> {SupportedVersions}] {Utils.GetPlatformName(PlatformData.Platform)}");
-    }
-        catch (Exception ex)
-        {
-            Logger.Error(ex);
-        }
-    }
-
-    /// <summary>
-    /// Runs when the BepInEx Chainloader has finished.
-    /// </summary>
-    private void OnChainloaderFinished()
-    {
-        if (BAUModdedSupportEvents.OnBAULoadEvent.InvokeAll(this).Any(b => b == false))
-            return;
-
-        BAUModdedSupportFlags.Initialize();
-        GithubAPI.Connect();
-        BAUConfigs.LoadConfigs();
-        BetterDataManager.Initialize();
-        AudioOverrideManager.Initialize();
-        Translator.Initialize();
-        Harmony.PatchAll();
-        GameSettingsPatch.SetupSettings(true);
-        BAUModdedSupportEvents.OnBAUOptionsLoadedEvent.InvokeAll([.. OptionItem.AllOptions.Cast<object>()]);
-        AutoRegisterAttribute.Initialize();
-        OutfitData.Initialize();
-        SceneManager.add_sceneLoaded((Action<Scene, LoadSceneMode>)OnSceneLoaded);
-
-        Logger.Log("Better Among Us successfully loaded!");
-
-        string SupportedVersions = string.Join(" ", ModInfo.SupportedAmongUsVersions);
-        Logger.Log($"BetterAmongUs {ModInfo.VERSION_STRING}-{ModInfo.BuildDate} - [{AppVersion} --> {SupportedVersions}] {Utils.GetPlatformName(PlatformData.Platform)}");
     }
 
     /// <summary>
