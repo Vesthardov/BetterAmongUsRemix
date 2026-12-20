@@ -1,3 +1,4 @@
+using BetterAmongUs.Attributes;
 using BetterAmongUs.Enums;
 using BetterAmongUs.Generated;
 using BetterAmongUs.Modules.Support;
@@ -108,16 +109,12 @@ internal abstract class RPCHandler
     {
         if (sender.Data == null) return false;
 
-        // Характерные аномалии чит-меню (MalumMenu / KN):
-        // 1. Отправка игрового убийства не-предателем или в лобби
         if (calledId == (byte)RpcCalls.MurderPlayer && (!GameState.IsInGame || GameState.IsLobby || sender.Data.Role?.IsImpostor != true))
             return true;
 
-        // 2. Попытка заразить / защитить / превратиться вне матча или без соответствующей роли
         if (calledId == (byte)RpcCalls.ProtectPlayer && (!GameState.IsInGame || GameState.IsLobby))
             return true;
 
-        // 3. Невалидные значения уровня или скорости у игрока (типичный спуфинг в MalumMenu)
         if (sender.Data.PlayerLevel > 10000)
             return true;
 
