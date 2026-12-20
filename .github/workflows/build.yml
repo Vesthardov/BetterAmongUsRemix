@@ -51,4 +51,4 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: BetterAmongUsRemix.dll
-        path: src/bin/Release/net6.0/BetterAmongUsRemix.dll
+        path: src/bin/Release/net6.0/*.dll
