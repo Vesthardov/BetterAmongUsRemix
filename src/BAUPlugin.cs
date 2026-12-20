@@ -1,4 +1,4 @@
-﻿#pragma warning disable CS0162
+#pragma warning disable CS0162
 
 using BepInEx;
 using BepInEx.Logging;
@@ -81,6 +81,7 @@ internal partial class BAUPlugin : BasePlugin
     private static ManualLogSource? _manualLogSource;
 
     public override void Load()
+public override void Load()
     {
         Instance = this;
 
@@ -100,9 +101,47 @@ internal partial class BAUPlugin : BasePlugin
                 SetupConsole();
             }
 
+            ApplyImmediateFpsUnlock();
             RegisterInIl2Cpp.Initialize();
             IL2CPPChainloader.Instance.Finished += OnChainloaderFinished;
         }
+        catch (Exception ex)
+        {
+            Logger.Error(ex);
+        }
+    }
+
+    private static void ApplyImmediateFpsUnlock()
+    {
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = 999;
+    }
+
+    private void OnChainloaderFinished()
+    {
+        if (BAUModdedSupportEvents.OnBAULoadEvent.InvokeAll(this).Any(b => b == false))
+            return;
+
+        BAUModdedSupportFlags.Initialize();
+        GithubAPI.Connect();
+        BAUConfigs.LoadConfigs();
+        BetterDataManager.Initialize();
+        AudioOverrideManager.Initialize();
+        Translator.Initialize();
+        Harmony.PatchAll();
+        GameSettingsPatch.SetupSettings(true);
+        BAUModdedSupportEvents.OnBAUOptionsLoadedEvent.InvokeAll([.. OptionItem.AllOptions.Cast<object>()]);
+        AutoRegisterAttribute.Initialize();
+        OutfitData.Initialize();
+        SceneManager.add_sceneLoaded((Action<Scene, LoadSceneMode>)OnSceneLoaded);
+
+        OptionsMenuBehaviourPatch.UpdateFrameRate();
+
+        Logger.Log("Better Among Us Remix successfully loaded!");
+
+        string SupportedVersions = string.Join(" ", ModInfo.SupportedAmongUsVersions);
+        Logger.Log($"BetterAmongUsRemix {ModInfo.VERSION_STRING}-{ModInfo.BuildDate} - [{AppVersion} --> {SupportedVersions}] {Utils.GetPlatformName(PlatformData.Platform)}");
+    }
         catch (Exception ex)
         {
             Logger.Error(ex);
