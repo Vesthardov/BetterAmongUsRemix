@@ -1,4 +1,3 @@
-using AmongUs.Data;
 using BetterAmongUs.Data;
 using BetterAmongUs.Data.Config;
 using BetterAmongUs.Data.Json;
@@ -27,6 +26,12 @@ internal static class OptionsMenuBehaviourPatch
     [HarmonyPostfix]
     private static void Start_Postfix(OptionsMenuBehaviour __instance)
     {
+        if (BetterOptionsTab != null)
+        {
+            UnityEngine.Object.Destroy(BetterOptionsTab.gameObject);
+            BetterOptionsTab = null;
+        }
+
         BetterOptionsTab = CreateTabPage(__instance, TranslationStrings.BetterOption.LocalizedString);
         SetupAllClientOptions(__instance);
         UpdateTabPositions(__instance);
@@ -43,7 +48,7 @@ internal static class OptionsMenuBehaviourPatch
             TranslationStrings.BetterOption_LanguageToggle,
             1,
             __instance,
-            ToggleLanguageEN_RU
+            () => ToggleLanguageEN_RU(__instance)
         );
 
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_AntiCheat, BAUConfigs.AntiCheat, 1, __instance);
@@ -87,21 +92,22 @@ internal static class OptionsMenuBehaviourPatch
         });
     }
 
-    private static void ToggleLanguageEN_RU()
+    private static void ToggleLanguageEN_RU(OptionsMenuBehaviour __instance)
     {
-        SupportedLangs nextLang = DataManager.Settings.Language.CurrentLanguage == SupportedLangs.Russian
+        var current = Translator.GetTargetLanguageId();
+        Translator.ModLanguageOverride = current == SupportedLangs.Russian
             ? SupportedLangs.English
             : SupportedLangs.Russian;
 
-        DataManager.Settings.Language.CurrentLanguage = nextLang;
-        DataManager.Settings.Save();
-        Translator.Initialize();
-
-        BetterOptionsTab = null;
-        var menu = UnityEngine.Object.FindObjectOfType<OptionsMenuBehaviour>();
-        if (menu != null)
+        if (BetterOptionsTab != null && BetterOptionsTab.Content != null)
         {
-            Start_Postfix(menu);
+            for (int i = BetterOptionsTab.Content.transform.childCount - 1; i >= 0; i--)
+            {
+                UnityEngine.Object.Destroy(BetterOptionsTab.Content.transform.GetChild(i).gameObject);
+            }
+
+            BetterOptionsTab.GetComponentInChildren<TextMeshPro>(true)?.SetText(TranslationStrings.BetterOption.LocalizedString);
+            SetupAllClientOptions(__instance);
         }
     }
 
@@ -129,7 +135,7 @@ internal static class OptionsMenuBehaviourPatch
     {
         bool unlock = BAUConfigs.UnlockFPS.Value;
         QualitySettings.vSyncCount = unlock ? 0 : 1;
-        Application.targetFrameRate = unlock ? 999 : 60;
+        Application.targetFrameRate = unlock ? 240 : 60;
     }
 
     private static void OpenSaveData()
