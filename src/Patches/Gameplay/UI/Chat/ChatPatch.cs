@@ -161,3 +161,140 @@ internal static class ChatPatch
     {
         BAUPlugin.Logger.LogPrivate($"{sourcePlayer.Data.PlayerName} -> {chatText}", "ChatLog");
     }
+    [HarmonyPatch(typeof(ChatController), nameof(ChatController.SetChatBubbleName))]
+    [HarmonyPostfix]
+    private static void ChatController_SetChatBubbleName_Postfix(ChatBubble bubble, NetworkedPlayerInfo playerInfo, bool isDead, bool didVote)
+    {
+        if (BAUModdedSupportFlags.HasFlag(BAUModdedSupportFlags.Disable_ChatNameOverride))
+            return;
+
+        if (playerInfo == null || didVote || bubble == null || bubble.NameText == null)
+            return;
+
+        var sourcePlayer = playerInfo.Object;
+        if (sourcePlayer == null)
+            return;
+
+        var localPlayer = PlayerControl.LocalPlayer;
+        if (localPlayer == null)
+            return;
+
+        SplitStringBuilder ssbTag = new(100, '-');
+
+        string playerName = playerInfo.ExtendedData()?.RealName ?? playerInfo.PlayerName ?? "???";
+
+        if (GameState.IsLobby && !GameState.IsFreePlay)
+        {
+            var betterData = sourcePlayer.ExtendedData();
+            if (betterData == null)
+                return;
+
+            if (sourcePlayer.IsLocalPlayer() || betterData.IsBetterUser)
+            {
+                ssbTag.AppendFormat("<color=#0dff00>{1}{0}</color>", TranslationStrings.Player_BetterUser.LocalizedString, betterData.IsVerifiedBetterUser || sourcePlayer.IsLocalPlayer() ? "✓ " : "");
+            }
+
+            if (BetterDataManager.Files.BetterDataFile.TryGetCheatInfo(sourcePlayer.Data, out var info))
+            {
+                ssbTag.Append(info.title.ToColor(info.hexColor));
+            }
+        }
+
+        ssbTag.Append(sourcePlayer.GetRoleInfo(false).Size(75f));
+
+        string infoText = ssbTag.ToString().Size(75f);
+
+        if (sourcePlayer.IsLocalPlayer())
+            playerName = infoText + " " + playerName;
+        else
+            playerName += " " + infoText;
+
+        bubble.NameText.SetText(playerName);
+    }
+
+    [HarmonyPatch(typeof(ChatBubble), nameof(ChatBubble.SetName))]
+    [HarmonyPostfix]
+    private static void ChatBubble_SetName_Postfix(ChatBubble __instance)
+    {
+        SetChatPoolTheme(__instance);
+    }
+
+    [HarmonyPatch(typeof(ChatController), nameof(ChatController.GetPooledBubble))]
+    [HarmonyPostfix]
+    private static void ChatController_GetPooledBubble_Postfix(ChatBubble __result)
+    {
+        SetChatPoolTheme(__result);
+    }
+
+    internal static void SetChatTheme()
+    {
+        var chat = HudManager.Instance.Chat;
+
+        if (BAUConfigs.ChatDarkMode.Value)
+        {
+            chat.quickChatField.background.color = new Color32(40, 40, 40, byte.MaxValue);
+            chat.quickChatField.text.color = Color.white;
+            chat.quickChatButton.transform.Find("QuickChatIcon").GetComponent<SpriteRenderer>().color = new Color(0.5f, 0.5f, 0.5f, 1f);
+            chat.openKeyboardButton.transform.Find("OpenKeyboardIcon").GetComponent<SpriteRenderer>().color = new Color(0.5f, 0.5f, 0.5f, 1f);
+        }
+        else
+        {
+            chat.quickChatField.background.color = new Color32(255, 255, 255, byte.MaxValue);
+            chat.quickChatField.text.color = Color.black;
+            chat.quickChatButton.transform.Find("QuickChatIcon").GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, 1f);
+            chat.openKeyboardButton.transform.Find("OpenKeyboardIcon").GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, 1f);
+        }
+
+        foreach (var item in HudManager.Instance.Chat.chatBubblePool.activeChildren.SelectIl2Cpp(c => c.GetComponent<ChatBubble>()))
+        {
+            SetChatPoolTheme(item);
+        }
+    }
+
+    internal static ChatBubble SetChatPoolTheme(ChatBubble asChatBubble)
+    {
+        var chatBubble = asChatBubble;
+
+        var alpha = chatBubble.Background.color.a;
+        if (BAUConfigs.ChatDarkMode.Value)
+        {
+            chatBubble.TextArea.color = Color.white;
+            chatBubble.Background.color = new Color(0.15f, 0.15f, 0.15f, alpha);
+        }
+        else
+        {
+            chatBubble.TextArea.color = new Color(0.15f, 0.15f, 0.15f);
+            chatBubble.Background.color = new Color(1f, 1f, 1f, alpha);
+        }
+
+        return chatBubble;
+    }
+
+    [HarmonyPatch(typeof(FreeChatInputField), nameof(FreeChatInputField.Awake))]
+    [HarmonyPostfix]
+    private static void FreeChatInputField_Awake_Postfix(FreeChatInputField __instance)
+    {
+        __instance.textArea.allowAllCharacters = true;
+        __instance.textArea.AllowSymbols = true;
+        __instance.textArea.AllowPaste = true;
+        __instance.textArea.AllowEmail = true;
+        __instance.textArea.characterLimit = BAUPlugin.Constants.MAX_CHAT_TEXT;
+        __instance.charCountText.text = "0/" + BAUPlugin.Constants.MAX_CHAT_TEXT;
+    }
+
+    [HarmonyPatch(typeof(FreeChatInputField), nameof(FreeChatInputField.UpdateCharCount))]
+    [HarmonyPostfix]
+    private static void FreeChatInputField_UpdateCharCount_Postfix(FreeChatInputField __instance)
+    {
+        int length = __instance.textArea.text.Length;
+        __instance.charCountText.text = string.Format("{0}/" + BAUPlugin.Constants.MAX_CHAT_TEXT, length);
+        __instance.charCountText.color = GetCharColor(length);
+    }
+
+    private static Color GetCharColor(int length)
+    {
+        Color[] colorGradient = [Color.green, Color.yellow, Color.red];
+        (float min, float max) lerpRange = (0f, BAUPlugin.Constants.MAX_CHAT_TEXT - 1);
+        return colorGradient.LerpColor(lerpRange, length);
+    }
+}
