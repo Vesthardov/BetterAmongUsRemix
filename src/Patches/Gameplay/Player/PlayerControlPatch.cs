@@ -18,21 +18,41 @@ namespace BetterAmongUs.Patches.Gameplay.Player;
 [HarmonyPatch]
 internal static class PlayerControlPatch
 {
-    internal static bool IsFriend(NetworkedPlayerInfo? info)
-    {
-        if (info == null || FriendsListManager.Instance == null)
-            return false;
+    private static readonly HashSet<string> _cachedFriendIds = [];
+    private static float _friendCacheTimer = 0f;
 
+    internal static void RefreshFriendsCache()
+    {
         try
         {
-            if (!string.IsNullOrEmpty(info.FriendCode) && FriendsListManager.Instance.IsPlayerFriend(info.FriendCode))
-                return true;
-            if (!string.IsNullOrEmpty(info.Puid) && FriendsListManager.Instance.IsPlayerFriend(info.Puid))
-                return true;
+            if (FriendsListManager.Instance == null || FriendsListManager.Instance.Friends == null)
+                return;
+
+            _cachedFriendIds.Clear();
+            foreach (var friend in FriendsListManager.Instance.Friends)
+            {
+                if (friend == null) continue;
+                if (!string.IsNullOrEmpty(friend.FriendCode))
+                    _cachedFriendIds.Add(friend.FriendCode);
+                if (!string.IsNullOrEmpty(friend.FriendPuid))
+                    _cachedFriendIds.Add(friend.FriendPuid);
+            }
         }
         catch
         {
         }
+    }
+
+    internal static bool IsFriend(NetworkedPlayerInfo? info)
+    {
+        if (info == null || _cachedFriendIds.Count == 0)
+            return false;
+
+        if (!string.IsNullOrEmpty(info.FriendCode) && _cachedFriendIds.Contains(info.FriendCode))
+            return true;
+
+        if (!string.IsNullOrEmpty(info.Puid) && _cachedFriendIds.Contains(info.Puid))
+            return true;
 
         return false;
     }
@@ -45,7 +65,15 @@ internal static class PlayerControlPatch
             return;
 
         if (__instance.IsLocalPlayer())
+        {
+            _friendCacheTimer += Time.deltaTime;
+            if (_friendCacheTimer >= 5f)
+            {
+                _friendCacheTimer = 0f;
+                RefreshFriendsCache();
+            }
             return;
+        }
 
         if (IsFriend(__instance.Data))
         {
@@ -73,6 +101,8 @@ internal static class PlayerControlPatch
         {
             if (player.AmOwner)
             {
+                RefreshFriendsCache();
+
                 if (!BAUModdedSupportFlags.HasFlag(BAUModdedSupportFlags.Disable_FavoriteColor))
                 {
                     if (BAUConfigs.FavoriteColor.Value >= 0 && player.cosmetics.ColorId != (byte)BAUConfigs.FavoriteColor.Value)
