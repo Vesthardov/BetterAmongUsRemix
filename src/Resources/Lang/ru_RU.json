@@ -42,5 +42,9 @@
   "AntiCheat.PlayerDetected": "Игрок",
   "AntiCheat.HasBeenDetectedWithCheatClient": "Обнаружен с чит-клиентом",
   "AntiCheat.InvalidActionRPC": "Невалидный Action RPC: {0}",
-  "AntiCheat.InvalidSetRPC": "Невалидный Set RPC: {0}"
+  "AntiCheat.InvalidSetRPC": "Невалидный Set RPC: {0}",
+  "Player.Friend": "Друг"
+}
+
+  
 }
