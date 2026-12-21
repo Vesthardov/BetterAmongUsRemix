@@ -1,4 +1,4 @@
-﻿using BepInEx.Unity.IL2CPP.Utils;
+using BepInEx.Unity.IL2CPP.Utils;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using BetterAmongUs.Data.Config;
 using BetterAmongUs.Generated;
@@ -18,17 +18,52 @@ namespace BetterAmongUs.Patches.Gameplay.Player;
 [HarmonyPatch]
 internal static class PlayerControlPatch
 {
+    internal static bool IsFriend(NetworkedPlayerInfo? info)
+    {
+        if (info == null || FriendsListManager.Instance == null)
+            return false;
+
+        try
+        {
+            if (!string.IsNullOrEmpty(info.FriendCode) && FriendsListManager.Instance.IsPlayerFriend(info.FriendCode))
+                return true;
+            if (!string.IsNullOrEmpty(info.Puid) && FriendsListManager.Instance.IsPlayerFriend(info.Puid))
+                return true;
+        }
+        catch
+        {
+        }
+
+        return false;
+    }
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
+    [HarmonyPostfix]
+    private static void PlayerControl_FixedUpdate_Postfix(PlayerControl __instance)
+    {
+        if (__instance == null || __instance.Data == null || __instance.cosmetics == null || __instance.cosmetics.nameText == null)
+            return;
+
+        if (__instance.IsLocalPlayer())
+            return;
+
+        if (IsFriend(__instance.Data))
+        {
+            string tag = $"<size=75%><color=#38bdf8>{TranslationStrings.Player_Friend.LocalizedString}</color></size>";
+            string currentText = __instance.cosmetics.nameText.text;
+            if (!string.IsNullOrEmpty(currentText) && !currentText.Contains(TranslationStrings.Player_Friend.LocalizedString))
+            {
+                __instance.cosmetics.nameText.text = $"{tag}\n{currentText}";
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Start))]
     [HarmonyPostfix]
     private static void PlayerControl_Start_Postfix(PlayerControl __instance, ref Il2CppSystem.Collections.IEnumerator __result)
     {
-        // Add player to global player list
         BAUPlugin.AllPlayerControls.Add(__instance);
-
-        // Update option UI values for all players
         OptionPlayerItem.UpdateAllValues();
-
-        // Append favorite color setting to player initialization coroutine
         __result = Effects.Sequence(__result, CoStartPostfix(__instance).WrapToIl2Cpp());
     }
 
@@ -38,12 +73,10 @@ internal static class PlayerControlPatch
         {
             if (player.AmOwner)
             {
-                // Apply player's favorite color setting if they own this character
                 if (!BAUModdedSupportFlags.HasFlag(BAUModdedSupportFlags.Disable_FavoriteColor))
                 {
                     if (BAUConfigs.FavoriteColor.Value >= 0 && player.cosmetics.ColorId != (byte)BAUConfigs.FavoriteColor.Value)
                     {
-                        // Send command to server to change color
                         player.CmdCheckColor((byte)BAUConfigs.FavoriteColor.Value);
                     }
                 }
@@ -62,10 +95,7 @@ internal static class PlayerControlPatch
     [HarmonyPostfix]
     private static void PlayerControl_OnDestroy_Postfix(PlayerControl __instance)
     {
-        // Remove player from global list when destroyed
         BAUPlugin.AllPlayerControls.Remove(__instance);
-
-        // Update option UI values
         OptionPlayerItem.UpdateAllValues();
     }
 
@@ -83,14 +113,11 @@ internal static class PlayerControlPatch
     [HarmonyPostfix]
     private static void PlayerControl_MurderPlayer_Postfix(PlayerControl __instance, PlayerControl target, MurderResultFlags resultFlags)
     {
-        // Check for null references
         if (__instance == null || target == null || target.Data == null || __instance.Data == null)
             return;
 
-        // Log kill event with player names and roles
         BAUPlugin.Logger.LogPrivate($"{__instance.Data.PlayerName} Has killed {target.Data.PlayerName} as {__instance.Data.RoleType.GetRoleName()}", "EventLog");
 
-        // Track kill count in player's BetterData
         if (resultFlags.HasFlag(MurderResultFlags.Succeeded) || resultFlags.HasFlag(MurderResultFlags.DecisionByHost))
         {
             __instance.ExtendedData().RoleInfo.Kills += 1;
@@ -110,13 +137,11 @@ internal static class PlayerControlPatch
             {
                 if (animate)
                 {
-                    // SetColor early so color blind text doesn't reveal previous color during animation
                     __instance.StartCoroutine(CoSetColorEarly(__instance));
                 }
             }
         }
 
-        // Log shapeshift events (both shifting and unshifting)
         if (__instance != targetPlayer)
             BAUPlugin.Logger.LogPrivate($"{__instance.Data.PlayerName} Has Shapeshifted into {targetPlayer.Data.PlayerName}, did animate: {animate}", "EventLog");
         else
@@ -133,7 +158,6 @@ internal static class PlayerControlPatch
     [HarmonyPostfix]
     private static void PlayerControl_SetRoleInvisibility_Postfix(PlayerControl __instance, bool isActive, bool shouldAnimate)
     {
-        // Log Phantom role visibility changes
         if (isActive)
             BAUPlugin.Logger.LogPrivate($"{__instance.Data.PlayerName} Has Vanished as Phantom, did animate: {shouldAnimate}", "EventLog");
         else
@@ -144,7 +168,6 @@ internal static class PlayerControlPatch
     [HarmonyPostfix]
     private static void PlayerControl_SetName_Postfix(PlayerControl __instance, string playerName)
     {
-        // Store the last set name in player's BetterData
         __instance.StartCoroutine(CoSetLastName(__instance, playerName));
     }
 
@@ -162,7 +185,6 @@ internal static class PlayerControlPatch
     [HarmonyPostfix]
     private static void PlayerPhysics_BootFromVent_Postfix(PlayerPhysics __instance, int ventId)
     {
-        // Log vent boot events (when engineer boots someone)
         BAUPlugin.Logger.LogPrivate($"{__instance.myPlayer.Data.PlayerName} Has been booted from vent: {ventId}, as {__instance.myPlayer.Data.RoleType.GetRoleName()}", "EventLog");
     }
 
@@ -170,7 +192,6 @@ internal static class PlayerControlPatch
     [HarmonyPostfix]
     private static void PlayerPhysics_CoEnterVent_Postfix(PlayerPhysics __instance, int id)
     {
-        // Log vent entry events
         BAUPlugin.Logger.LogPrivate($"{__instance.myPlayer.Data.PlayerName} Has entered vent: {id}, as {__instance.myPlayer.Data.RoleType.GetRoleName()}", "EventLog");
     }
 
@@ -178,7 +199,6 @@ internal static class PlayerControlPatch
     [HarmonyPostfix]
     private static void PlayerPhysics_CoExitVent_Postfix(PlayerPhysics __instance, int id)
     {
-        // Log vent exit events
         BAUPlugin.Logger.LogPrivate($"{__instance.myPlayer.Data.PlayerName} Has exit vent: {id}, as {__instance.myPlayer.Data.RoleType.GetRoleName()}", "EventLog");
     }
 }
