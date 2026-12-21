@@ -19,7 +19,6 @@ namespace BetterAmongUs.Patches.Gameplay.Player;
 internal static class PlayerControlPatch
 {
     private static readonly HashSet<string> _cachedFriendIds = [];
-    private static float _friendCacheTimer = 0f;
 
     internal static void RefreshFriendsCache()
     {
@@ -29,8 +28,10 @@ internal static class PlayerControlPatch
                 return;
 
             _cachedFriendIds.Clear();
-            foreach (var friend in FriendsListManager.Instance.Friends)
+            var friends = FriendsListManager.Instance.Friends;
+            for (int i = 0; i < friends.Count; i++)
             {
+                var friend = friends[i];
                 if (friend == null) continue;
                 if (!string.IsNullOrEmpty(friend.FriendCode))
                     _cachedFriendIds.Add(friend.FriendCode);
@@ -55,35 +56,6 @@ internal static class PlayerControlPatch
             return true;
 
         return false;
-    }
-
-    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
-    [HarmonyPostfix]
-    private static void PlayerControl_FixedUpdate_Postfix(PlayerControl __instance)
-    {
-        if (__instance == null || __instance.Data == null || __instance.cosmetics == null || __instance.cosmetics.nameText == null)
-            return;
-
-        if (__instance.IsLocalPlayer())
-        {
-            _friendCacheTimer += Time.deltaTime;
-            if (_friendCacheTimer >= 5f)
-            {
-                _friendCacheTimer = 0f;
-                RefreshFriendsCache();
-            }
-            return;
-        }
-
-        if (IsFriend(__instance.Data))
-        {
-            string tag = $"<size=75%><color=#38bdf8>{TranslationStrings.Player_Friend.LocalizedString}</color></size>";
-            string currentText = __instance.cosmetics.nameText.text;
-            if (!string.IsNullOrEmpty(currentText) && !currentText.Contains(TranslationStrings.Player_Friend.LocalizedString))
-            {
-                __instance.cosmetics.nameText.text = $"{tag}\n{currentText}";
-            }
-        }
     }
 
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Start))]
