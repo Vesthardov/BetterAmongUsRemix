@@ -240,7 +240,10 @@ internal static class FriendTagsMenu
     private static Sprite CreateSolidSprite()
     {
         var tex = new Texture2D(2, 2);
-        tex.SetPixels([Color.white, Color.white, Color.white, Color.white]);
+        tex.SetPixel(0, 0, Color.white);
+        tex.SetPixel(1, 0, Color.white);
+        tex.SetPixel(0, 1, Color.white);
+        tex.SetPixel(1, 1, Color.white);
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 100f);
     }
