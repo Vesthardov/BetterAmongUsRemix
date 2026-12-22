@@ -110,7 +110,7 @@ internal static class FriendTagsMenu
             if (btn != null)
             {
                 btn.OnClick = new();
-                btn.OnClick.AddListener(Close);
+                btn.OnClick.AddListener(() => Close());
             }
             return;
         }
@@ -131,7 +131,7 @@ internal static class FriendTagsMenu
 
         var passive = btnObj.AddComponent<PassiveButton>();
         passive.OnClick = new();
-        passive.OnClick.AddListener(Close);
+        passive.OnClick.AddListener(() => Close());
     }
 
     internal static void Close()
