@@ -41,6 +41,17 @@ internal static class OptionsMenuBehaviourPatch
         }
     }
 
+    [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.OnEnable))]
+    [HarmonyPrefix]
+    private static void OnEnable_Prefix()
+    {
+        FriendTagsMenu.Close();
+        if (BetterOptionsTab != null && BetterOptionsTab.Content != null)
+        {
+            BetterOptionsTab.Content.SetActive(false);
+        }
+    }
+
     [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.Update))]
     [HarmonyPostfix]
     private static void Update_Postfix()
@@ -53,6 +64,10 @@ internal static class OptionsMenuBehaviourPatch
     private static void Close_Prefix()
     {
         FriendTagsMenu.Close();
+        if (BetterOptionsTab != null && BetterOptionsTab.Content != null)
+        {
+            BetterOptionsTab.Content.SetActive(false);
+        }
     }
 
     [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.OpenTabGroup))]
@@ -277,8 +292,8 @@ internal static class OptionsMenuBehaviourPatch
     private static void UpdateTabPositions(OptionsMenuBehaviour __instance)
     {
         Vector3 basePos = new(0f, !GameState.InGame ? 0 : 2.5f, -1f);
-        const float buttonSpacing = 0.45f;
-        const float buttonWidth = 0.95f;
+        const float buttonSpacing = 0.55f;
+        const float buttonWidth = 0.85f;
 
         List<TabGroup> allTabs = [.. __instance.Tabs];
         if (BetterOptionsTab != null)
@@ -304,6 +319,7 @@ internal static class OptionsMenuBehaviourPatch
             if (tabButton == null || !tabButton.gameObject.activeInHierarchy) continue;
 
             float xPos = startX + activeIndex * (buttonWidth + buttonSpacing);
+            tabButton.transform.localScale = new Vector3(0.85f, 1f, 1f);
             tabButton.transform.localPosition = new Vector3(xPos, basePos.y, basePos.z);
             activeIndex++;
         }
