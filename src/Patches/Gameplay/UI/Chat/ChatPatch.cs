@@ -204,9 +204,12 @@ internal static class ChatPatch
         if (BAUConfigs.ShowFriendTag.Value && !sourcePlayer.IsLocalPlayer() && PlayerControlPatch.IsFriend(playerInfo))
         {
             string friendHex = BAUConfigs.ChatDarkMode.Value ? "#38bdf8" : "#0369a1";
-            string tagText = string.IsNullOrWhiteSpace(BAUConfigs.CustomFriendTag.Value)
-                ? TranslationStrings.Player_Friend.LocalizedString
-                : BAUConfigs.CustomFriendTag.Value.Trim();
+            string personalTag = BetterDataManager.Files.BetterDataFile.GetFriendTag(playerInfo.FriendCode, playerInfo.Puid);
+            string tagText = !string.IsNullOrEmpty(personalTag)
+                ? personalTag
+                : (string.IsNullOrWhiteSpace(BAUConfigs.CustomFriendTag.Value)
+                    ? TranslationStrings.Player_Friend.LocalizedString
+                    : BAUConfigs.CustomFriendTag.Value.Trim());
             ssbTag.Append(tagText.ToColor(friendHex));
         }
 
