@@ -24,6 +24,9 @@ internal static class FriendTagsMenu
 
     internal static void Open(OptionsMenuBehaviour parentMenu)
     {
+        if (GameState.IsInGame)
+            return;
+
         if (_overlayRoot != null)
         {
             UnityEngine.Object.Destroy(_overlayRoot);
@@ -194,12 +197,12 @@ internal static class FriendTagsMenu
 
         if (_friendsList.Count > 0)
         {
-            if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W))
+            if (Input.GetKeyDown(KeyCode.UpArrow))
             {
                 _selectedIndex = (_selectedIndex - 1 + _friendsList.Count) % _friendsList.Count;
                 RefreshView();
             }
-            else if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S))
+            else if (Input.GetKeyDown(KeyCode.DownArrow))
             {
                 _selectedIndex = (_selectedIndex + 1) % _friendsList.Count;
                 RefreshView();
