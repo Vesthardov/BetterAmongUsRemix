@@ -35,20 +35,28 @@ internal static class FriendTagsMenu
 
         _overlayRoot = new GameObject("FriendTagsOverlay");
         _overlayRoot.transform.SetParent(parentMenu.transform);
-        _overlayRoot.transform.localPosition = new Vector3(0f, 0f, -50f);
+        _overlayRoot.transform.localPosition = new Vector3(0f, 0f, -60f);
         _overlayRoot.transform.localScale = Vector3.one;
 
+        var existingBg = parentMenu.GetComponentInChildren<SpriteRenderer>(true);
         var bgObj = new GameObject("Background");
         bgObj.transform.SetParent(_overlayRoot.transform);
         bgObj.transform.localPosition = Vector3.zero;
-        bgObj.transform.localScale = new Vector3(8.2f, 5.2f, 1f);
+        bgObj.transform.localScale = new Vector3(450f, 300f, 1f);
         var sr = bgObj.AddComponent<SpriteRenderer>();
         sr.sprite = CreateSolidSprite();
-        sr.color = new Color(0.06f, 0.07f, 0.10f, 1f);
+        if (existingBg != null && existingBg.sharedMaterial != null)
+        {
+            sr.sharedMaterial = existingBg.sharedMaterial;
+            sr.sortingLayerID = existingBg.sortingLayerID;
+        }
+        sr.color = new Color(0.05f, 0.06f, 0.09f, 1f);
         sr.sortingOrder = 500;
 
         var collider = bgObj.AddComponent<BoxCollider2D>();
         collider.size = Vector2.one;
+
+        CreateCloseButton(parentMenu, _overlayRoot.transform);
 
         var titleObj = new GameObject("Title");
         titleObj.transform.SetParent(_overlayRoot.transform);
@@ -85,6 +93,47 @@ internal static class FriendTagsMenu
         RefreshView();
     }
 
+    private static void CreateCloseButton(OptionsMenuBehaviour parentMenu, Transform parent)
+    {
+        var closeSource = parentMenu.transform.Find("CloseButton");
+        if (closeSource != null)
+        {
+            var closeClone = UnityEngine.Object.Instantiate(closeSource.gameObject, parent);
+            closeClone.name = "FriendTagsCloseButton";
+            closeClone.transform.localPosition = new Vector3(-3.8f, 2.2f, -2f);
+            closeClone.transform.localScale = new Vector3(0.8f, 0.8f, 1f);
+
+            var sr = closeClone.GetComponent<SpriteRenderer>();
+            if (sr != null) sr.sortingOrder = 510;
+
+            var btn = closeClone.GetComponent<PassiveButton>();
+            if (btn != null)
+            {
+                btn.OnClick = new();
+                btn.OnClick.AddListener(Close);
+            }
+            return;
+        }
+
+        var btnObj = new GameObject("CloseXButton");
+        btnObj.transform.SetParent(parent);
+        btnObj.transform.localPosition = new Vector3(3.65f, 2.1f, -2f);
+
+        var col = btnObj.AddComponent<BoxCollider2D>();
+        col.size = new Vector2(0.6f, 0.6f);
+
+        var tmp = btnObj.AddComponent<TextMeshPro>();
+        tmp.text = "X";
+        tmp.fontSize = 3.2f;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = new Color(0.95f, 0.3f, 0.3f);
+        tmp.sortingOrder = 510;
+
+        var passive = btnObj.AddComponent<PassiveButton>();
+        passive.OnClick = new();
+        passive.OnClick.AddListener(Close);
+    }
+
     internal static void Close()
     {
         if (_overlayRoot != null)
@@ -95,7 +144,6 @@ internal static class FriendTagsMenu
         _editingFriendKey = null;
         _inputBuffer = string.Empty;
     }
-
     internal static void Update()
     {
         if (!IsOpen) return;
@@ -204,7 +252,7 @@ internal static class FriendTagsMenu
             _listText.text = isRu
                 ? "\nСписок друзей пуст или ещё не загружен.\nОткройте список друзей в игре (иконка справа сверху) и попробуйте снова."
                 : "\nFriends list is empty or not loaded yet.\nOpen the in-game friends list first and try again.";
-            _statusText.text = isRu ? "[ESC] Закрыть окно" : "[ESC] Close";
+            _statusText.text = isRu ? "[ESC] или [X] Закрыть окно" : "[ESC] or [X] Close";
             return;
         }
 
@@ -221,10 +269,10 @@ internal static class FriendTagsMenu
             var (key, name) = _friendsList[i];
             string customTag = BetterDataManager.Files.BetterDataFile.GetFriendTag(key, key);
             string shownTag = string.IsNullOrEmpty(customTag)
-                ? $"<color=#94a3b8>{defaultTag}</color>"
-                : $"<color=#38bdf8>{customTag}</color>";
+                ? defaultTag.ToColor("#94a3b8")
+                : customTag.ToColor("#38bdf8");
 
-            string pointer = i == _selectedIndex ? "<color=#38bdf8>▶ </color>" : "   ";
+            string pointer = i == _selectedIndex ? "> ".ToColor("#38bdf8") : "   ";
             lines.Add($"{pointer}{name}  —  [{shownTag}]");
         }
 
@@ -232,15 +280,16 @@ internal static class FriendTagsMenu
 
         if (_editingFriendKey != null)
         {
+            string typed = (_inputBuffer + "_").ToColor("#38bdf8");
             _statusText.text = isRu
-                ? $"Тег для {_editingFriendName}: <color=#38bdf8>{_inputBuffer}_</color>\n[Enter] Сохранить   [ESC] Отмена"
-                : $"Tag for {_editingFriendName}: <color=#38bdf8>{_inputBuffer}_</color>\n[Enter] Save   [ESC] Cancel";
+                ? $"Тег для {_editingFriendName}: {typed}\n[Enter] Сохранить   [ESC] Отмена"
+                : $"Tag for {_editingFriendName}: {typed}\n[Enter] Save   [ESC] Cancel";
         }
         else
         {
             _statusText.text = isRu
-                ? "[↑/↓] Выбор   [Enter] Изменить тег   [Del] Сброс   [ESC] Закрыть"
-                : "[↑/↓] Select   [Enter] Edit Tag   [Del] Reset   [ESC] Close";
+                ? "[↑/↓] Выбор   [Enter] Изменить тег   [Del] Сброс   [ESC / X] Закрыть"
+                : "[↑/↓] Select   [Enter] Edit Tag   [Del] Reset   [ESC / X] Close";
         }
     }
 
