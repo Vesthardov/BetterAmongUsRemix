@@ -41,10 +41,25 @@ internal static class OptionsMenuBehaviourPatch
         }
     }
 
+    [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.Update))]
+    [HarmonyPostfix]
+    private static void Update_Postfix()
+    {
+        FriendTagsMenu.Update();
+    }
+
+    [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.Close))]
+    [HarmonyPrefix]
+    private static void Close_Prefix()
+    {
+        FriendTagsMenu.Close();
+    }
+
     [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.OpenTabGroup))]
     [HarmonyPrefix]
     private static void OpenTabGroup_Prefix(OptionsMenuBehaviour __instance, int index)
     {
+        FriendTagsMenu.Close();
         if (BetterOptionsTab != null && BetterOptionsTab.Content != null)
         {
             BetterOptionsTab.Content.SetActive(false);
@@ -93,6 +108,7 @@ internal static class OptionsMenuBehaviourPatch
 
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_PingStabilization, BAUConfigs.PingStabilization, 2, __instance, ApplyPingStabilization);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ShowFriendTag, BAUConfigs.ShowFriendTag, 2, __instance);
+        ClientOptionItem.CreateButton(TranslationStrings.BetterOption_EditFriendTags, 2, __instance, () => FriendTagsMenu.Open(__instance));
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_MinimapIcons, BAUConfigs.MinimapIcons, 2, __instance, () =>
         {
             if (GameState.IsInGame) MiniMapBehaviourPatch.ForceCloseMiniMap();
