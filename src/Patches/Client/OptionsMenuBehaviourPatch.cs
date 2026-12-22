@@ -123,7 +123,19 @@ internal static class OptionsMenuBehaviourPatch
 
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_PingStabilization, BAUConfigs.PingStabilization, 2, __instance, ApplyPingStabilization);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ShowFriendTag, BAUConfigs.ShowFriendTag, 2, __instance);
-        ClientOptionItem.CreateButton(TranslationStrings.BetterOption_EditFriendTags, 2, __instance, () => FriendTagsMenu.Open(__instance));
+        ClientOptionItem.CreateButton(TranslationStrings.BetterOption_EditFriendTags, 2, __instance, () => FriendTagsMenu.Open(__instance), () =>
+        {
+            bool cannotOpen = GameState.IsInGame;
+            if (cannotOpen)
+            {
+                BetterNotificationManager.Notify(
+                    Translator.GetTargetLanguageId() == SupportedLangs.Russian
+                        ? "Настройка тегов друзей доступна только в главном меню!"
+                        : "Friend tags editor is only available in the main menu!",
+                    2.5f);
+            }
+            return !cannotOpen;
+        });
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_MinimapIcons, BAUConfigs.MinimapIcons, 2, __instance, () =>
         {
             if (GameState.IsInGame) MiniMapBehaviourPatch.ForceCloseMiniMap();
