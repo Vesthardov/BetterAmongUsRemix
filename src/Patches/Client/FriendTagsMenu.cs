@@ -35,24 +35,29 @@ internal static class FriendTagsMenu
 
         _overlayRoot = new GameObject("FriendTagsOverlay");
         _overlayRoot.transform.SetParent(parentMenu.transform);
-        _overlayRoot.transform.localPosition = new Vector3(0f, 0f, -15f);
+        _overlayRoot.transform.localPosition = new Vector3(0f, 0f, -50f);
         _overlayRoot.transform.localScale = Vector3.one;
 
         var bgObj = new GameObject("Background");
         bgObj.transform.SetParent(_overlayRoot.transform);
         bgObj.transform.localPosition = Vector3.zero;
-        bgObj.transform.localScale = new Vector3(7.5f, 4.8f, 1f);
+        bgObj.transform.localScale = new Vector3(8.2f, 5.2f, 1f);
         var sr = bgObj.AddComponent<SpriteRenderer>();
         sr.sprite = CreateSolidSprite();
-        sr.color = new Color(0.08f, 0.09f, 0.12f, 0.97f);
+        sr.color = new Color(0.06f, 0.07f, 0.10f, 1f);
+        sr.sortingOrder = 500;
+
+        var collider = bgObj.AddComponent<BoxCollider2D>();
+        collider.size = Vector2.one;
 
         var titleObj = new GameObject("Title");
         titleObj.transform.SetParent(_overlayRoot.transform);
-        titleObj.transform.localPosition = new Vector3(0f, 1.95f, -1f);
+        titleObj.transform.localPosition = new Vector3(0f, 2.05f, -1f);
         var titleTmp = titleObj.AddComponent<TextMeshPro>();
         titleTmp.fontSize = 2.6f;
         titleTmp.alignment = TextAlignmentOptions.Center;
         titleTmp.color = new Color(0.22f, 0.74f, 0.97f);
+        titleTmp.sortingOrder = 505;
         titleTmp.text = Translator.GetTargetLanguageId() == SupportedLangs.Russian
             ? "Настройка тегов друзей"
             : "Friend Tags Editor";
@@ -63,17 +68,19 @@ internal static class FriendTagsMenu
         _listText = listObj.AddComponent<TextMeshPro>();
         _listText.fontSize = 1.85f;
         _listText.alignment = TextAlignmentOptions.TopLeft;
-        _listText.rectTransform.sizeDelta = new Vector2(6.6f, 2.8f);
+        _listText.rectTransform.sizeDelta = new Vector2(7.0f, 2.9f);
         _listText.color = Color.white;
+        _listText.sortingOrder = 505;
 
         var statusObj = new GameObject("StatusHelp");
         statusObj.transform.SetParent(_overlayRoot.transform);
-        statusObj.transform.localPosition = new Vector3(0f, -1.75f, -1f);
+        statusObj.transform.localPosition = new Vector3(0f, -1.85f, -1f);
         _statusText = statusObj.AddComponent<TextMeshPro>();
         _statusText.fontSize = 1.65f;
         _statusText.alignment = TextAlignmentOptions.Center;
-        _statusText.rectTransform.sizeDelta = new Vector2(6.8f, 0.8f);
+        _statusText.rectTransform.sizeDelta = new Vector2(7.2f, 0.8f);
         _statusText.color = new Color(0.8f, 0.85f, 0.9f);
+        _statusText.sortingOrder = 505;
 
         RefreshView();
     }
