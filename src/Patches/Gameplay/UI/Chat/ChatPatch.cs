@@ -201,10 +201,13 @@ internal static class ChatPatch
             }
         }
 
-        if (!sourcePlayer.IsLocalPlayer() && PlayerControlPatch.IsFriend(playerInfo))
+        if (BAUConfigs.ShowFriendTag.Value && !sourcePlayer.IsLocalPlayer() && PlayerControlPatch.IsFriend(playerInfo))
         {
             string friendHex = BAUConfigs.ChatDarkMode.Value ? "#38bdf8" : "#0369a1";
-            ssbTag.Append(TranslationStrings.Player_Friend.LocalizedString.ToColor(friendHex));
+            string tagText = string.IsNullOrWhiteSpace(BAUConfigs.CustomFriendTag.Value)
+                ? TranslationStrings.Player_Friend.LocalizedString
+                : BAUConfigs.CustomFriendTag.Value.Trim();
+            ssbTag.Append(tagText.ToColor(friendHex));
         }
 
         ssbTag.Append(sourcePlayer.GetRoleInfo(false).Size(75f));
