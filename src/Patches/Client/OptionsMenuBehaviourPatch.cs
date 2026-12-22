@@ -41,9 +41,9 @@ internal static class OptionsMenuBehaviourPatch
         }
     }
 
-    [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.OnEnable))]
+    [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.Open))]
     [HarmonyPrefix]
-    private static void OnEnable_Prefix()
+    private static void Open_Prefix()
     {
         FriendTagsMenu.Close();
         if (BetterOptionsTab != null && BetterOptionsTab.Content != null)
