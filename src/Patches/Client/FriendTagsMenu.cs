@@ -3,6 +3,7 @@ using BetterAmongUs.Data.Config;
 using BetterAmongUs.Generated;
 using BetterAmongUs.Modules;
 using BetterAmongUs.Utilities;
+using BetterAmongUs.Utilities.Extension;
 using TMPro;
 using UnityEngine;
 
@@ -110,7 +111,7 @@ internal static class FriendTagsMenu
             if (btn != null)
             {
                 btn.OnClick = new();
-                btn.OnClick.AddListener(() => Close());
+                btn.OnClick.AddListener(Close);
             }
             return;
         }
@@ -131,7 +132,7 @@ internal static class FriendTagsMenu
 
         var passive = btnObj.AddComponent<PassiveButton>();
         passive.OnClick = new();
-        passive.OnClick.AddListener(() => Close());
+        passive.OnClick.AddListener(Close);
     }
 
     internal static void Close()
@@ -144,6 +145,7 @@ internal static class FriendTagsMenu
         _editingFriendKey = null;
         _inputBuffer = string.Empty;
     }
+
     internal static void Update()
     {
         if (!IsOpen) return;
