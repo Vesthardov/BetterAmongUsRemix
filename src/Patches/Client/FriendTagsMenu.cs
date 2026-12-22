@@ -40,10 +40,10 @@ internal static class FriendTagsMenu
         _overlayRoot.transform.localScale = Vector3.one;
 
         var existingBg = parentMenu.GetComponentInChildren<SpriteRenderer>(true);
-        var bgObj = new GameObject("Background");
+        var bgObj = new GameObject("BackgroundBlocker");
         bgObj.transform.SetParent(_overlayRoot.transform);
         bgObj.transform.localPosition = Vector3.zero;
-        bgObj.transform.localScale = new Vector3(450f, 300f, 1f);
+        bgObj.transform.localScale = new Vector3(360f, 250f, 1f);
         var sr = bgObj.AddComponent<SpriteRenderer>();
         sr.sprite = CreateSolidSprite();
         if (existingBg != null && existingBg.sharedMaterial != null)
@@ -56,14 +56,18 @@ internal static class FriendTagsMenu
 
         var collider = bgObj.AddComponent<BoxCollider2D>();
         collider.size = Vector2.one;
+        var blockerBtn = bgObj.AddComponent<PassiveButton>();
+        blockerBtn.OnClick = new();
+        blockerBtn.OnMouseOver = new();
+        blockerBtn.OnMouseOut = new();
 
         CreateCloseButton(parentMenu, _overlayRoot.transform);
 
         var titleObj = new GameObject("Title");
         titleObj.transform.SetParent(_overlayRoot.transform);
-        titleObj.transform.localPosition = new Vector3(0f, 2.05f, -1f);
+        titleObj.transform.localPosition = new Vector3(0f, 1.95f, -1f);
         var titleTmp = titleObj.AddComponent<TextMeshPro>();
-        titleTmp.fontSize = 2.6f;
+        titleTmp.fontSize = 2.5f;
         titleTmp.alignment = TextAlignmentOptions.Center;
         titleTmp.color = new Color(0.22f, 0.74f, 0.97f);
         titleTmp.sortingOrder = 505;
@@ -75,19 +79,19 @@ internal static class FriendTagsMenu
         listObj.transform.SetParent(_overlayRoot.transform);
         listObj.transform.localPosition = new Vector3(0f, 0.15f, -1f);
         _listText = listObj.AddComponent<TextMeshPro>();
-        _listText.fontSize = 1.85f;
+        _listText.fontSize = 1.8f;
         _listText.alignment = TextAlignmentOptions.TopLeft;
-        _listText.rectTransform.sizeDelta = new Vector2(7.0f, 2.9f);
+        _listText.rectTransform.sizeDelta = new Vector2(6.2f, 2.7f);
         _listText.color = Color.white;
         _listText.sortingOrder = 505;
 
         var statusObj = new GameObject("StatusHelp");
         statusObj.transform.SetParent(_overlayRoot.transform);
-        statusObj.transform.localPosition = new Vector3(0f, -1.85f, -1f);
+        statusObj.transform.localPosition = new Vector3(0f, -1.75f, -1f);
         _statusText = statusObj.AddComponent<TextMeshPro>();
-        _statusText.fontSize = 1.65f;
+        _statusText.fontSize = 1.6f;
         _statusText.alignment = TextAlignmentOptions.Center;
-        _statusText.rectTransform.sizeDelta = new Vector2(7.2f, 0.8f);
+        _statusText.rectTransform.sizeDelta = new Vector2(6.4f, 0.8f);
         _statusText.color = new Color(0.8f, 0.85f, 0.9f);
         _statusText.sortingOrder = 505;
 
@@ -101,8 +105,8 @@ internal static class FriendTagsMenu
         {
             var closeClone = UnityEngine.Object.Instantiate(closeSource.gameObject, parent);
             closeClone.name = "FriendTagsCloseButton";
-            closeClone.transform.localPosition = new Vector3(-3.8f, 2.2f, -2f);
-            closeClone.transform.localScale = new Vector3(0.8f, 0.8f, 1f);
+            closeClone.transform.localPosition = new Vector3(-3.35f, 2.25f, -2f);
+            closeClone.transform.localScale = new Vector3(0.75f, 0.75f, 1f);
 
             var sr = closeClone.GetComponent<SpriteRenderer>();
             if (sr != null) sr.sortingOrder = 510;
@@ -118,7 +122,7 @@ internal static class FriendTagsMenu
 
         var btnObj = new GameObject("CloseXButton");
         btnObj.transform.SetParent(parent);
-        btnObj.transform.localPosition = new Vector3(3.65f, 2.1f, -2f);
+        btnObj.transform.localPosition = new Vector3(-3.35f, 2.25f, -2f);
 
         var col = btnObj.AddComponent<BoxCollider2D>();
         col.size = new Vector2(0.6f, 0.6f);
@@ -145,7 +149,6 @@ internal static class FriendTagsMenu
         _editingFriendKey = null;
         _inputBuffer = string.Empty;
     }
-
     internal static void Update()
     {
         if (!IsOpen) return;
