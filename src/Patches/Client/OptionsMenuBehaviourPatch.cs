@@ -92,6 +92,7 @@ internal static class OptionsMenuBehaviourPatch
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ShowFPS, BAUConfigs.ShowFPS, 1, __instance);
 
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_PingStabilization, BAUConfigs.PingStabilization, 2, __instance, ApplyPingStabilization);
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ShowFriendTag, BAUConfigs.ShowFriendTag, 2, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_MinimapIcons, BAUConfigs.MinimapIcons, 2, __instance, () =>
         {
             if (GameState.IsInGame) MiniMapBehaviourPatch.ForceCloseMiniMap();
@@ -233,10 +234,6 @@ internal static class OptionsMenuBehaviourPatch
         content.transform.localScale = Vector3.one;
         tab.Content = content;
 
-        var tabs = new List<TabGroup>(__instance.Tabs) { tab };
-        __instance.Tabs = tabs.ToArray();
-
-        var index = __instance.Tabs.Length - 1;
         var button = tab.GetComponent<PassiveButton>();
         button.OnClick = new();
         button.OnClick.AddListener(() =>
@@ -246,11 +243,15 @@ internal static class OptionsMenuBehaviourPatch
             for (int i = 0; i < __instance.Tabs.Length; i++)
             {
                 var t = __instance.Tabs[i];
-                if (t == null) continue;
-                if (t.Content != null)
+                if (t != null && t.Content != null)
                 {
-                    t.Content.SetActive(i == index);
+                    t.Content.SetActive(false);
                 }
+            }
+
+            if (tab.Content != null)
+            {
+                tab.Content.SetActive(true);
             }
         });
 
@@ -263,8 +264,14 @@ internal static class OptionsMenuBehaviourPatch
         const float buttonSpacing = 0.45f;
         const float buttonWidth = 0.95f;
 
+        List<TabGroup> allTabs = [.. __instance.Tabs];
+        if (BetterOptionsTab != null)
+        {
+            allTabs.Add(BetterOptionsTab);
+        }
+
         int activeCount = 0;
-        foreach (var tabButton in __instance.Tabs)
+        foreach (var tabButton in allTabs)
         {
             if (tabButton != null && tabButton.gameObject.activeInHierarchy) activeCount++;
         }
@@ -276,7 +283,7 @@ internal static class OptionsMenuBehaviourPatch
         float startX = basePos.x - (totalWidth / 2f) + (buttonWidth / 2f);
 
         int activeIndex = 0;
-        foreach (var tabButton in __instance.Tabs)
+        foreach (var tabButton in allTabs)
         {
             if (tabButton == null || !tabButton.gameObject.activeInHierarchy) continue;
 
