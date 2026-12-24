@@ -215,6 +215,17 @@ internal static class ClientPatch
         lastLangId = (int)Translator.GetTargetLanguageId();
         UpdateRejoinButtonText();
 
+        rejoinButton.OnMouseOver.AddListener((Action)(() =>
+        {
+            if (isRejoining) return;
+            int currentLangId = (int)Translator.GetTargetLanguageId();
+            if (currentLangId != lastLangId)
+            {
+                lastLangId = currentLangId;
+                UpdateRejoinButtonText();
+            }
+        }));
+
         rejoinButton.OnClick = new UnityEngine.UI.Button.ButtonClickedEvent();
         rejoinButton.OnClick.AddListener((Action)(() =>
         {
@@ -227,19 +238,6 @@ internal static class ClientPatch
                 return;
             }
 
-            isRejoining = true;
-            animTimer = 0f;
-            animDots = 1;
-
-            if (rejoinTextTMP != null)
-            {
-                string baseWord = Translator.GetTargetLanguageId() == SupportedLangs.Russian
-                    ? "Подключение"
-                    : "Connecting";
-                rejoinTextTMP.text = baseWord + ".";
-                rejoinTextTMP.ForceMeshUpdate();
-            }
-
             AmongUsClient.Instance.StartCoroutine(CoDelayedJoin(targetId));
         }));
 
@@ -249,44 +247,31 @@ internal static class ClientPatch
 
     private static IEnumerator CoDelayedJoin(int targetId)
     {
-        yield return new WaitForSeconds(0.75f);
-        AmongUsClient.Instance.NetworkMode = NetworkModes.OnlineGame;
-        yield return AmongUsClient.Instance.CoJoinOnlineGameFromCode(targetId);
-    }
+        isRejoining = true;
+        string baseWord = Translator.GetTargetLanguageId() == SupportedLangs.Russian
+            ? "Подключение"
+            : "Connecting";
 
-    [HarmonyPatch(typeof(AspectPosition), nameof(AspectPosition.Update))]
-    [HarmonyPostfix]
-    private static void AspectPosition_Update_Postfix()
-    {
-        if (rejoinButton == null || rejoinTextTMP == null || !rejoinButton.gameObject.activeInHierarchy) return;
-
-        if (isRejoining)
+        // Проигрываем анимацию 1 -> 2 -> 3 точки прямо перед входом в лобби
+        for (int i = 1; i <= 3; i++)
         {
-            animTimer += Time.deltaTime;
-            if (animTimer >= 0.22f)
+            if (rejoinTextTMP != null)
             {
-                animTimer = 0f;
-                animDots = animDots >= 3 ? 1 : animDots + 1;
-
-                string baseWord = Translator.GetTargetLanguageId() == SupportedLangs.Russian
-                    ? "Подключение"
-                    : "Connecting";
-                rejoinTextTMP.text = baseWord + new string('.', animDots);
+                rejoinTextTMP.text = baseWord + new string('.', i);
                 rejoinTextTMP.ForceMeshUpdate();
             }
-            return;
+            yield return new WaitForSeconds(0.25f);
         }
 
-        langCheckTimer += Time.deltaTime;
-        if (langCheckTimer >= 0.25f)
+        AmongUsClient.Instance.NetworkMode = NetworkModes.OnlineGame;
+        yield return AmongUsClient.Instance.CoJoinOnlineGameFromCode(targetId);
+
+        // Если зайти не удалось (комната закрыта или игра уже началась), возвращаем исходный текст кнопки
+        yield return new WaitForSeconds(0.5f);
+        if (LobbyBehaviour.Instance == null)
         {
-            langCheckTimer = 0f;
-            int currentLangId = (int)Translator.GetTargetLanguageId();
-            if (currentLangId != lastLangId)
-            {
-                lastLangId = currentLangId;
-                UpdateRejoinButtonText();
-            }
+            isRejoining = false;
+            UpdateRejoinButtonText();
         }
     }
     [HarmonyPatch(typeof(SignInStatusComponent), nameof(SignInStatusComponent.SetOnline))]
