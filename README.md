@@ -3,7 +3,7 @@
 A custom fork (remix) of **BetterAmongUs** with **Russian language support**, **Ping Stabilization**, **Automatic FPS Unlock**, improved anti-cheat checks, and compatibility with the latest **Among Us (`2026.12.1`)** version!
 
 <p align="center">
-  <img width="700" height="500" alt="BetterAmongUs-Logo" src="/assets/BetterAmongUs-Logo.png" />
+  <img width="700" height="400" alt="BetterAmongUs-Logo" src="/assets/BetterAmongUs-Logo.png" />
 </p>
 
 <div align="center">
