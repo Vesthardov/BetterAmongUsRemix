@@ -19,6 +19,9 @@ internal static class ClientPatch
 {
     private static GameObject? friendsButton;
     private static PassiveButton? rejoinButton;
+    private static TextMeshPro? rejoinTextTMP;
+    private static int lastLangId = -1;
+    private static bool isRejoining;
     internal static int SavedLastGameId;
 
     internal static void Unpatch()
@@ -59,10 +62,25 @@ internal static class ClientPatch
         return key;
     }
 
+    private static void UpdateRejoinButtonText()
+    {
+        if (rejoinTextTMP == null || isRejoining) return;
+
+        int lastId = GetLastGameId();
+        string codeName = lastId != 0
+            ? GameCode.IntToGameName(lastId)
+            : string.Empty;
+
+        rejoinTextTMP.text = !string.IsNullOrEmpty(codeName)
+            ? GetRejoinText("MainMenu.RejoinLastLobby", codeName)
+            : GetRejoinText("MainMenu.RejoinLastLobby.Empty");
+    }
+
     [HarmonyPatch(typeof(LobbyBehaviour), nameof(LobbyBehaviour.Start))]
     [HarmonyPostfix]
     private static void LobbyBehaviour_Start_Postfix()
     {
+        isRejoining = false;
         CustomLoadingBarManager.ToggleLoadingBar(false);
 
         if (AmongUsClient.Instance != null && AmongUsClient.Instance.GameId != 0 && AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame)
@@ -81,12 +99,14 @@ internal static class ClientPatch
             friendsButton.SetUIColors();
         }
     }
-
     [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start))]
     [HarmonyPostfix]
     private static void MainMenuManager_Start_Postfix(MainMenuManager __instance)
     {
         if (__instance.creditsButton == null || friendsButton == null) return;
+
+        isRejoining = false;
+        lastLangId = -1;
 
         var parent = friendsButton.transform.parent;
         var existing = parent.Find("RejoinLastLobbyButton");
@@ -122,39 +142,39 @@ internal static class ClientPatch
 
         rejoinButton.gameObject.SetUIColors();
 
-        int lastId = GetLastGameId();
-        string codeName = lastId != 0
-            ? GameCode.IntToGameName(lastId)
-            : string.Empty;
-
-        var textTMP = rejoinButton.GetComponentInChildren<TextMeshPro>(true);
-        if (textTMP != null)
+        rejoinTextTMP = rejoinButton.GetComponentInChildren<TextMeshPro>(true);
+        if (rejoinTextTMP != null)
         {
-            var translator = textTMP.GetComponent<TextTranslatorTMP>();
+            var translator = rejoinTextTMP.GetComponent<TextTranslatorTMP>();
             if (translator != null)
             {
                 UnityEngine.Object.Destroy(translator);
             }
 
-            textTMP.transform.localPosition = new Vector3(0f, 0f, textTMP.transform.localPosition.z);
-            var rect = textTMP.GetComponent<RectTransform>();
+            var rect = rejoinTextTMP.GetComponent<RectTransform>();
             if (rect != null)
             {
-                rect.sizeDelta = new Vector2(3.2f, rect.sizeDelta.y);
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = Vector2.zero;
+                rect.sizeDelta = new Vector2(3.2f, 0.6f);
             }
-            textTMP.alignment = TextAlignmentOptions.Center;
-            textTMP.enableWordWrapping = false;
-            textTMP.overflowMode = TextOverflowModes.Overflow;
-            textTMP.fontSize = 2.6f;
-
-            textTMP.text = !string.IsNullOrEmpty(codeName)
-                ? GetRejoinText("MainMenu.RejoinLastLobby", codeName)
-                : GetRejoinText("MainMenu.RejoinLastLobby.Empty");
+            rejoinTextTMP.transform.localPosition = new Vector3(0f, 0f, rejoinTextTMP.transform.localPosition.z);
+            rejoinTextTMP.alignment = TextAlignmentOptions.Center;
+            rejoinTextTMP.enableWordWrapping = false;
+            rejoinTextTMP.overflowMode = TextOverflowModes.Overflow;
+            rejoinTextTMP.fontSize = 2.4f;
         }
+
+        lastLangId = (int)Translator.GetTargetLanguageId();
+        UpdateRejoinButtonText();
 
         rejoinButton.OnClick = new UnityEngine.UI.Button.ButtonClickedEvent();
         rejoinButton.OnClick.AddListener((Action)(() =>
         {
+            if (isRejoining) return;
+
             int targetId = GetLastGameId();
             if (targetId == 0)
             {
@@ -162,24 +182,61 @@ internal static class ClientPatch
                 return;
             }
 
-            rejoinButton.enabled = false;
-            if (textTMP != null)
-            {
-                textTMP.text = $"{GameCode.IntToGameName(targetId)}...";
-            }
-
-            // Показываем фирменную полосу загрузки BAU при подключении
-            CustomLoadingBarManager.ToggleLoadingBar(true);
-            CustomLoadingBarManager.SetLoadingPercent(50f, $"Rejoining {GameCode.IntToGameName(targetId)}...");
-
-            AmongUsClient.Instance.StartCoroutine(
-                AmongUsClient.Instance.CoJoinOnlineGameFromCode(targetId)
-            );
+            __instance.StartCoroutine(CoRejoinLobby(targetId));
         }));
 
         rejoinButton.gameObject.SetActive(true);
     }
 
+    [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Update))]
+    [HarmonyPostfix]
+    private static void MainMenuManager_Update_Postfix()
+    {
+        if (rejoinButton == null || rejoinTextTMP == null) return;
+
+        int currentLangId = (int)Translator.GetTargetLanguageId();
+        if (currentLangId != lastLangId)
+        {
+            lastLangId = currentLangId;
+            UpdateRejoinButtonText();
+        }
+    }
+
+    private static IEnumerator CoAnimateConnectingText()
+    {
+        int dots = 1;
+        while (isRejoining && rejoinTextTMP != null)
+        {
+            string baseWord = Translator.GetTargetLanguageId() == SupportedLangs.Russian
+                ? "Подключение"
+                : "Connecting";
+
+            rejoinTextTMP.text = baseWord + new string('.', dots);
+            dots = dots >= 3 ? 1 : dots + 1;
+            yield return new WaitForSeconds(0.35f);
+        }
+    }
+
+    private static IEnumerator CoRejoinLobby(int gameId)
+    {
+        isRejoining = true;
+        if (rejoinButton != null)
+        {
+            rejoinButton.StartCoroutine(CoAnimateConnectingText());
+        }
+
+        AmongUsClient.Instance.NetworkMode = NetworkModes.OnlineGame;
+        yield return null;
+
+        yield return AmongUsClient.Instance.CoJoinOnlineGameFromCode(gameId);
+
+        yield return new WaitForSeconds(0.5f);
+        if (LobbyBehaviour.Instance == null)
+        {
+            isRejoining = false;
+            UpdateRejoinButtonText();
+        }
+    }
     [HarmonyPatch(typeof(SignInStatusComponent), nameof(SignInStatusComponent.SetOnline))]
     [HarmonyPrefix]
     private static bool SignInStatusComponent_SetOnline_Prefix()
@@ -189,35 +246,23 @@ internal static class ClientPatch
         Version firstSupportedVersion = new(varSupportedVersions.First());
         Version lastSupportedVersion = new(varSupportedVersions.Last());
 
-        if (currentVersion > firstSupportedVersion)
+        if (currentVersion > firstSupportedVersion || currentVersion < lastSupportedVersion)
         {
-            var verText = $"<b>{varSupportedVersions.First()}</b>";
-            if (firstSupportedVersion != lastSupportedVersion)
-            {
-                verText = $"<b>{varSupportedVersions.Last()}</b> - <b>{varSupportedVersions.First()}</b>";
-            }
+            var verText = firstSupportedVersion != lastSupportedVersion
+                ? $"{varSupportedVersions.Last()} - {varSupportedVersions.First()}"
+                : $"{varSupportedVersions.First()}";
 
-            Utils.ShowPopUp($"<size=200%>-= <color=#ff2200><b>Warning</b></color> =-</size>\n\n" +
-                $"<size=125%><color=#0dff00>Better Among Us {BAUPlugin.ModInfo.VERSION_STRING}</color>\nsupports <color=#4f92ff>Among Us {verText}</color>,\n" +
-                $"<color=#4f92ff>Among Us <b>{BAUPlugin.AppVersion}</b></color> is above the supported versions!\n" +
-                $"<color=#ae1700>You may encounter minor to game breaking bugs.</color></size>");
-        }
-        else if (currentVersion < lastSupportedVersion)
-        {
-            var verText = $"<b>{varSupportedVersions.First()}</b>";
-            if (firstSupportedVersion != lastSupportedVersion)
-            {
-                verText = $"<b>{varSupportedVersions.Last()}</b> - <b>{varSupportedVersions.First()}</b>";
-            }
+            string stateWord = currentVersion > firstSupportedVersion ? "above" : "below";
 
-            Utils.ShowPopUp($"<size=200%>-= <color=#ff2200><b>Warning</b></color> =-</size>\n\n" +
-                $"<size=125%><color=#0dff00>Better Among Us {BAUPlugin.ModInfo.VERSION_STRING}</color>\nsupports <color=#4f92ff>Among Us {verText}</color>,\n" +
-                $"<color=#4f92ff>Among Us <b>{BAUPlugin.AppVersion}</b></color> is below the supported versions!\n" +
-                $"<color=#ae1700>You may encounter minor to game breaking bugs.</color></size>");
+            Utils.ShowPopUp($"-= <color=#ff2200>Warning</color> =-\n\n" +
+                $"<color=#0dff00>Better Among Us {BAUPlugin.ModInfo.VERSION_STRING}</color>\nsupports <color=#4f92ff>Among Us {verText}</color>,\n" +
+                $"<color=#4f92ff>Among Us {BAUPlugin.AppVersion}</color> is {stateWord} the supported versions!\n" +
+                $"<color=#ae1700>You may encounter minor to game breaking bugs.</color>");
         }
 
         return true;
     }
+
     [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.ExitGame))]
     [HarmonyPrefix]
     private static void AmongUsClient_ExitGame_Prefix(AmongUsClient __instance)
@@ -232,9 +277,7 @@ internal static class ClientPatch
     [HarmonyPostfix]
     private static void AmongUsClient_ExitGame_Postfix(DisconnectReasons reason)
     {
-        // Hide custom loading bar when exiting game
         CustomLoadingBarManager.ToggleLoadingBar(false);
-
         BAUPlugin.Logger.Log($"Client has left game for: {Enum.GetName(reason)}", "AmongUsClientPatch");
     }
 
@@ -242,7 +285,6 @@ internal static class ClientPatch
     [HarmonyPrefix]
     private static void AmongUsClient_OnGameEnd_Prefix(AmongUsClient __instance)
     {
-        // Preserve all player GameObjects during scene transitions
         __instance.StartCoroutine(CoMovePlayerData());
     }
 
@@ -288,10 +330,8 @@ internal static class ClientPatch
     [HarmonyPostfix]
     private static void AmongUsClient_CoStartGame_Postfix(AmongUsClient __instance)
     {
-        // Censor in-game chat
         ChatPatch.CensorPlayerChats();
 
-        // Start custom loading sequence
         if (!BAUModdedSupportFlags.HasFlag(BAUModdedSupportFlags.Disable_CustomLoadingBar))
         {
             __instance.StartCoroutine(CoLoading());
@@ -300,10 +340,8 @@ internal static class ClientPatch
 
     private static IEnumerator CoLoading()
     {
-        // Show custom loading bar
         CustomLoadingBarManager.ToggleLoadingBar(true);
 
-        // Run different loading logic for host vs client
         if (GameState.IsHost)
         {
             yield return CoLoadingHost();
@@ -313,12 +351,10 @@ internal static class ClientPatch
             yield return CoLoadingClient();
         }
 
-        // Mark loading as complete and hide bar after delay
         CustomLoadingBarManager.SetLoadingPercent(100f, "Complete");
         yield return new WaitForSeconds(0.25f);
         CustomLoadingBarManager.ToggleLoadingBar(false);
     }
-
     private static IEnumerator CoLoadingHost()
     {
         var client = AmongUsClient.Instance.GetClient(AmongUsClient.Instance.ClientId);
@@ -437,4 +473,3 @@ internal static class ClientPatch
         }
     }
 }
-
