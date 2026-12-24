@@ -172,43 +172,46 @@ internal static class ClientPatch
             {
                 sr.size = new Vector2(2.65f, sr.size.y);
             }
+            sr.transform.localPosition = Vector3.zero;
         }
         var boxCollider = rejoinButton.GetComponent<BoxCollider2D>();
         if (boxCollider != null)
         {
+            boxCollider.offset = Vector2.zero;
             boxCollider.size = new Vector2(2.65f, boxCollider.size.y);
         }
 
         rejoinButton.gameObject.SetUIColors();
 
-        rejoinTextTMP = rejoinButton.GetComponentInChildren<TextMeshPro>(true);
-        if (rejoinTextTMP != null)
+        // Берём шрифт со старого текста и удаляем кривой TextMeshPro от creditsButton
+        var oldTMP = rejoinButton.GetComponentInChildren<TextMeshPro>(true);
+        var fontAsset = oldTMP != null ? oldTMP.font : null;
+        var fontMaterial = oldTMP != null ? oldTMP.fontSharedMaterial : null;
+        if (oldTMP != null)
         {
-            var translator = rejoinTextTMP.GetComponent<TextTranslatorTMP>();
-            if (translator != null)
-            {
-                UnityEngine.Object.Destroy(translator);
-            }
+            UnityEngine.Object.Destroy(oldTMP.gameObject);
+        }
 
-            rejoinTextTMP.transform.SetParent(rejoinButton.transform, false);
-            rejoinTextTMP.transform.localScale = Vector3.one;
+        // Создаём абсолютно чистый TextMeshPro строго в центре кнопки (0, 0, -1)
+        var textObj = new GameObject("RejoinText");
+        textObj.transform.SetParent(rejoinButton.transform, false);
+        textObj.transform.localPosition = new Vector3(0f, 0f, -1f);
+        textObj.transform.localScale = Vector3.one;
 
-            // Жёстко ставим центр RectTransform в середину зелёной рамки (-1.325f), чтобы UI-макет не сбрасывал позицию
-            var rect = rejoinTextTMP.GetComponent<RectTransform>();
-            if (rect != null)
-            {
-                rect.anchorMin = new Vector2(0.5f, 0.5f);
-                rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.sizeDelta = new Vector2(2.5f, 0.6f);
-                rect.anchoredPosition = new Vector2(-1.325f, 0f);
-            }
-            rejoinTextTMP.transform.localPosition = new Vector3(-1.325f, 0f, -1f);
+        rejoinTextTMP = textObj.AddComponent<TextMeshPro>();
+        if (fontAsset != null) rejoinTextTMP.font = fontAsset;
+        if (fontMaterial != null) rejoinTextTMP.fontSharedMaterial = fontMaterial;
+        rejoinTextTMP.alignment = TextAlignmentOptions.Center;
+        rejoinTextTMP.enableWordWrapping = false;
+        rejoinTextTMP.overflowMode = TextOverflowModes.Overflow;
+        rejoinTextTMP.fontSize = 2.1f;
+        rejoinTextTMP.color = Color.white;
 
-            rejoinTextTMP.alignment = TextAlignmentOptions.Center;
-            rejoinTextTMP.enableWordWrapping = false;
-            rejoinTextTMP.overflowMode = TextOverflowModes.Overflow;
-            rejoinTextTMP.fontSize = 2.1f;
+        var rect = rejoinTextTMP.GetComponent<RectTransform>();
+        if (rect != null)
+        {
+            rect.sizeDelta = new Vector2(2.5f, 0.6f);
+            rect.anchoredPosition = Vector2.zero;
         }
 
         lastLangId = (int)Translator.GetTargetLanguageId();
@@ -248,13 +251,12 @@ internal static class ClientPatch
         rejoinButton.gameObject.SetActive(true);
     }
 
-    [HarmonyPatch(typeof(ControllerManager), nameof(ControllerManager.Update))]
+    [HarmonyPatch(typeof(PingTracker), nameof(PingTracker.Update))]
     [HarmonyPostfix]
-    private static void ControllerManager_Update_Postfix()
+    private static void PingTracker_Update_Postfix()
     {
         if (rejoinButton == null || rejoinTextTMP == null || !rejoinButton.gameObject.activeInHierarchy) return;
 
-        // Анимация точек при подключении (1 -> 2 -> 3 точки каждые 0.25 сек)
         if (isRejoining)
         {
             animTimer += Time.deltaTime;
@@ -269,16 +271,9 @@ internal static class ClientPatch
                 rejoinTextTMP.text = baseWord + new string('.', animDots);
                 rejoinTextTMP.ForceMeshUpdate();
             }
-
-            // Если подключение оборвалось и мы вернулись в меню без лобби — сбрасываем статус через 5 сек
-            if (AmongUsClient.Instance != null && AmongUsClient.Instance.GameState == InnerNetClient.GameStates.NotJoined && animDots == 3 && animTimer == 0f)
-            {
-                // Ничего не сбрасываем мгновенно, чтобы не прерывать поиск
-            }
             return;
         }
 
-        // Проверка смены языка каждые 0.25 сек
         langCheckTimer += Time.deltaTime;
         if (langCheckTimer >= 0.25f)
         {
