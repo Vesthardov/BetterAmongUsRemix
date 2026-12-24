@@ -157,15 +157,19 @@ internal static class ClientPatch
             UnityEngine.Object.Destroy(aspect);
         }
 
-        // Аккуратная позиция слева от кнопки "Друзья" без лишнего растягивания
         rejoinButton.transform.localPosition = friendsButton.transform.localPosition + new Vector3(-2.55f, 0f, 0f);
         rejoinButton.transform.localScale = new Vector3(1f, 0.8f, 1f);
 
+        SpriteRenderer? mainSprite = null;
         foreach (var sr in rejoinButton.GetComponentsInChildren<SpriteRenderer>(true))
         {
             if (sr.drawMode != SpriteDrawMode.Simple)
             {
                 sr.size = new Vector2(2.65f, sr.size.y);
+            }
+            if (mainSprite == null)
+            {
+                mainSprite = sr;
             }
         }
         var boxCollider = rejoinButton.GetComponent<BoxCollider2D>();
@@ -185,9 +189,7 @@ internal static class ClientPatch
                 UnityEngine.Object.Destroy(translator);
             }
 
-            // Переносим текст напрямую в корень кнопки и сбрасываем смещение шаблона creditsButton
             rejoinTextTMP.transform.SetParent(rejoinButton.transform, false);
-            rejoinTextTMP.transform.localPosition = new Vector3(0f, 0f, -1f);
             rejoinTextTMP.transform.localScale = Vector3.one;
 
             var rect = rejoinTextTMP.GetComponent<RectTransform>();
@@ -196,9 +198,17 @@ internal static class ClientPatch
                 rect.anchorMin = new Vector2(0.5f, 0.5f);
                 rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.anchoredPosition = Vector2.zero;
                 rect.sizeDelta = new Vector2(2.5f, 0.6f);
             }
+
+            // Вычисляем реальный геометрический центр спрайта кнопки, чтобы текст встал строго посередине
+            Vector3 localCenter = Vector3.zero;
+            if (mainSprite != null)
+            {
+                localCenter = rejoinButton.transform.InverseTransformPoint(mainSprite.bounds.center);
+            }
+            rejoinTextTMP.transform.localPosition = new Vector3(localCenter.x, localCenter.y, -1f);
+
             rejoinTextTMP.alignment = TextAlignmentOptions.Center;
             rejoinTextTMP.enableWordWrapping = false;
             rejoinTextTMP.overflowMode = TextOverflowModes.Overflow;
@@ -220,11 +230,11 @@ internal static class ClientPatch
                 return;
             }
 
-            AmongUsClient.Instance.StartCoroutine(CoRejoinLobby(targetId));
+            AmongUsClient.Instance.StartCoroutine(CoRejoinLobby(targetId).WrapToIl2Cpp());
         }));
 
         rejoinButton.gameObject.SetActive(true);
-        AmongUsClient.Instance.StartCoroutine(CoWatchLanguage());
+        AmongUsClient.Instance.StartCoroutine(CoWatchLanguage().WrapToIl2Cpp());
     }
 
     private static IEnumerator CoWatchLanguage()
@@ -252,17 +262,18 @@ internal static class ClientPatch
 
             rejoinTextTMP.text = baseWord + new string('.', dots);
             dots = dots >= 3 ? 1 : dots + 1;
-            yield return new WaitForSeconds(0.35f);
+            yield return new WaitForSeconds(0.2f);
         }
     }
 
     private static IEnumerator CoRejoinLobby(int gameId)
     {
         isRejoining = true;
-        AmongUsClient.Instance.StartCoroutine(CoAnimateConnectingText());
+        AmongUsClient.Instance.StartCoroutine(CoAnimateConnectingText().WrapToIl2Cpp());
 
         AmongUsClient.Instance.NetworkMode = NetworkModes.OnlineGame;
-        yield return null;
+        // Даём анимации прокрутиться 1-2-3 точки перед самим переходом
+        yield return new WaitForSeconds(0.6f);
 
         yield return AmongUsClient.Instance.CoJoinOnlineGameFromCode(gameId);
 
