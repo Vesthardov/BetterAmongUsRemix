@@ -186,19 +186,20 @@ internal static class ClientPatch
         }));
 
         rejoinButton.gameObject.SetActive(true);
+        rejoinButton.StartCoroutine(CoWatchLanguage());
     }
 
-    [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Update))]
-    [HarmonyPostfix]
-    private static void MainMenuManager_Update_Postfix()
+    private static IEnumerator CoWatchLanguage()
     {
-        if (rejoinButton == null || rejoinTextTMP == null) return;
-
-        int currentLangId = (int)Translator.GetTargetLanguageId();
-        if (currentLangId != lastLangId)
+        while (rejoinButton != null && rejoinButton.gameObject != null)
         {
-            lastLangId = currentLangId;
-            UpdateRejoinButtonText();
+            int currentLangId = (int)Translator.GetTargetLanguageId();
+            if (currentLangId != lastLangId)
+            {
+                lastLangId = currentLangId;
+                UpdateRejoinButtonText();
+            }
+            yield return new WaitForSeconds(0.25f);
         }
     }
 
