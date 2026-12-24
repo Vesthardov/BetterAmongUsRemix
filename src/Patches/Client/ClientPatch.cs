@@ -68,11 +68,13 @@ internal static class ClientPatch
         if (__instance.creditsButton == null) return;
 
         var template = __instance.creditsButton;
-        rejoinButton = UnityEngine.Object.Instantiate(template, template.transform.parent);
+        // Крепим напрямую к корню MainMenuManager, чтобы LayoutGroup не сжимал кнопку
+        rejoinButton = UnityEngine.Object.Instantiate(template, __instance.transform);
         rejoinButton.name = "RejoinLastLobbyButton";
 
-        // Размещаем кнопку чуть выше кнопки Credits
-        rejoinButton.transform.localPosition = template.transform.localPosition + new Vector3(0f, 0.55f, 0f);
+        // Размещаем в верхней правой части экрана, слева от кнопки "Друзья"
+        rejoinButton.transform.localPosition = new Vector3(1.85f, 2.55f, -5f);
+        rejoinButton.transform.localScale = new Vector3(1.15f, 1.15f, 1f);
 
         // Применяем фирменную палитру BAU
         rejoinButton.gameObject.SetUIColors();
@@ -109,8 +111,7 @@ internal static class ClientPatch
             );
         }));
 
-        // Скрываем кнопку, если в этой сессии ещё не заходили в онлайн-лобби
-        rejoinButton.gameObject.SetActive(InnerNetClientPatch.LastGameId != 0);
+        rejoinButton.gameObject.SetActive(true);
     }
 
     [HarmonyPatch(typeof(SignInStatusComponent), nameof(SignInStatusComponent.SetOnline))]
