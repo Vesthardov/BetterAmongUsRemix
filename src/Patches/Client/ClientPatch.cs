@@ -23,6 +23,7 @@ internal static class ClientPatch
     private static int lastLangId = -1;
     private static bool isRejoining;
     internal static int SavedLastGameId;
+    internal static string SavedLastGameCode = string.Empty;
 
     internal static void Unpatch()
     {
@@ -40,8 +41,20 @@ internal static class ClientPatch
     private static int GetLastGameId()
     {
         if (SavedLastGameId != 0) return SavedLastGameId;
+        if (!string.IsNullOrEmpty(SavedLastGameCode))
+        {
+            int parsed = GameCode.GameNameToInt(SavedLastGameCode);
+            if (parsed != 0) return parsed;
+        }
         if (InnerNetClientPatch.LastGameId != 0) return InnerNetClientPatch.LastGameId;
         return 0;
+    }
+
+    private static string GetLastGameCode()
+    {
+        if (!string.IsNullOrEmpty(SavedLastGameCode)) return SavedLastGameCode;
+        int id = GetLastGameId();
+        return id != 0 ? GameCode.IntToGameName(id) : string.Empty;
     }
 
     private static string GetRejoinText(string key, params string[] formatting)
@@ -66,14 +79,33 @@ internal static class ClientPatch
     {
         if (rejoinTextTMP == null || isRejoining) return;
 
-        int lastId = GetLastGameId();
-        string codeName = lastId != 0
-            ? GameCode.IntToGameName(lastId)
-            : string.Empty;
+        string codeName = GetLastGameCode();
 
         rejoinTextTMP.text = !string.IsNullOrEmpty(codeName)
             ? GetRejoinText("MainMenu.RejoinLastLobby", codeName)
             : GetRejoinText("MainMenu.RejoinLastLobby.Empty");
+    }
+
+    [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Update))]
+    [HarmonyPostfix]
+    private static void GameStartManager_Update_Postfix(GameStartManager __instance)
+    {
+        if (AmongUsClient.Instance == null || AmongUsClient.Instance.NetworkMode != NetworkModes.OnlineGame) return;
+
+        if (AmongUsClient.Instance.GameId != 0)
+        {
+            SavedLastGameId = AmongUsClient.Instance.GameId;
+            SavedLastGameCode = GameCode.IntToGameName(SavedLastGameId);
+        }
+        else if (__instance != null && __instance.GameRoomNameCode != null && !string.IsNullOrEmpty(__instance.GameRoomNameCode.text))
+        {
+            string rawCode = __instance.GameRoomNameCode.text.Trim();
+            if (rawCode.Length == 6)
+            {
+                SavedLastGameCode = rawCode;
+                SavedLastGameId = GameCode.GameNameToInt(rawCode);
+            }
+        }
     }
 
     [HarmonyPatch(typeof(LobbyBehaviour), nameof(LobbyBehaviour.Start))]
@@ -86,6 +118,7 @@ internal static class ClientPatch
         if (AmongUsClient.Instance != null && AmongUsClient.Instance.GameId != 0 && AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame)
         {
             SavedLastGameId = AmongUsClient.Instance.GameId;
+            SavedLastGameCode = GameCode.IntToGameName(SavedLastGameId);
         }
     }
 
@@ -124,20 +157,21 @@ internal static class ClientPatch
             UnityEngine.Object.Destroy(aspect);
         }
 
-        rejoinButton.transform.localPosition = friendsButton.transform.localPosition + new Vector3(-2.75f, 0f, 0f);
+        // Аккуратная позиция слева от кнопки "Друзья" без лишнего растягивания
+        rejoinButton.transform.localPosition = friendsButton.transform.localPosition + new Vector3(-2.55f, 0f, 0f);
         rejoinButton.transform.localScale = new Vector3(1f, 0.8f, 1f);
 
         foreach (var sr in rejoinButton.GetComponentsInChildren<SpriteRenderer>(true))
         {
             if (sr.drawMode != SpriteDrawMode.Simple)
             {
-                sr.size = new Vector2(3.4f, sr.size.y);
+                sr.size = new Vector2(2.65f, sr.size.y);
             }
         }
         var boxCollider = rejoinButton.GetComponent<BoxCollider2D>();
         if (boxCollider != null)
         {
-            boxCollider.size = new Vector2(3.4f, boxCollider.size.y);
+            boxCollider.size = new Vector2(2.65f, boxCollider.size.y);
         }
 
         rejoinButton.gameObject.SetUIColors();
@@ -151,6 +185,11 @@ internal static class ClientPatch
                 UnityEngine.Object.Destroy(translator);
             }
 
+            // Переносим текст напрямую в корень кнопки и сбрасываем смещение шаблона creditsButton
+            rejoinTextTMP.transform.SetParent(rejoinButton.transform, false);
+            rejoinTextTMP.transform.localPosition = new Vector3(0f, 0f, -1f);
+            rejoinTextTMP.transform.localScale = Vector3.one;
+
             var rect = rejoinTextTMP.GetComponent<RectTransform>();
             if (rect != null)
             {
@@ -158,13 +197,12 @@ internal static class ClientPatch
                 rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.anchoredPosition = Vector2.zero;
-                rect.sizeDelta = new Vector2(3.2f, 0.6f);
+                rect.sizeDelta = new Vector2(2.5f, 0.6f);
             }
-            rejoinTextTMP.transform.localPosition = new Vector3(0f, 0f, rejoinTextTMP.transform.localPosition.z);
             rejoinTextTMP.alignment = TextAlignmentOptions.Center;
             rejoinTextTMP.enableWordWrapping = false;
             rejoinTextTMP.overflowMode = TextOverflowModes.Overflow;
-            rejoinTextTMP.fontSize = 2.4f;
+            rejoinTextTMP.fontSize = 2.1f;
         }
 
         lastLangId = (int)Translator.GetTargetLanguageId();
@@ -182,11 +220,11 @@ internal static class ClientPatch
                 return;
             }
 
-            __instance.StartCoroutine(CoRejoinLobby(targetId));
+            AmongUsClient.Instance.StartCoroutine(CoRejoinLobby(targetId));
         }));
 
         rejoinButton.gameObject.SetActive(true);
-        rejoinButton.StartCoroutine(CoWatchLanguage());
+        AmongUsClient.Instance.StartCoroutine(CoWatchLanguage());
     }
 
     private static IEnumerator CoWatchLanguage()
@@ -221,10 +259,7 @@ internal static class ClientPatch
     private static IEnumerator CoRejoinLobby(int gameId)
     {
         isRejoining = true;
-        if (rejoinButton != null)
-        {
-            rejoinButton.StartCoroutine(CoAnimateConnectingText());
-        }
+        AmongUsClient.Instance.StartCoroutine(CoAnimateConnectingText());
 
         AmongUsClient.Instance.NetworkMode = NetworkModes.OnlineGame;
         yield return null;
