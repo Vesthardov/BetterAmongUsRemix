@@ -181,9 +181,6 @@ internal static class ClientPatch
             boxCollider.size = new Vector2(2.65f, boxCollider.size.y);
         }
 
-        rejoinButton.gameObject.SetUIColors();
-
-        // Берём шрифт со старого текста и удаляем кривой TextMeshPro от creditsButton
         var oldTMP = rejoinButton.GetComponentInChildren<TextMeshPro>(true);
         var fontAsset = oldTMP != null ? oldTMP.font : null;
         var fontMaterial = oldTMP != null ? oldTMP.fontSharedMaterial : null;
@@ -192,7 +189,6 @@ internal static class ClientPatch
             UnityEngine.Object.Destroy(oldTMP.gameObject);
         }
 
-        // Создаём абсолютно чистый TextMeshPro строго в центре кнопки (0, 0, -1)
         var textObj = new GameObject("RejoinText");
         textObj.transform.SetParent(rejoinButton.transform, false);
         textObj.transform.localPosition = new Vector3(0f, 0f, -1f);
@@ -213,6 +209,15 @@ internal static class ClientPatch
             rect.sizeDelta = new Vector2(2.5f, 0.6f);
             rect.anchoredPosition = Vector2.zero;
         }
+
+        // Обновляем ссылку на новый текст в ButtonRolloverHandler, чтобы не было NullReference при наведении
+        var rollover = rejoinButton.GetComponent<ButtonRolloverHandler>();
+        if (rollover != null)
+        {
+            rollover.Target = rejoinTextTMP;
+        }
+
+        rejoinButton.gameObject.SetUIColors();
 
         lastLangId = (int)Translator.GetTargetLanguageId();
         UpdateRejoinButtonText();
@@ -242,25 +247,32 @@ internal static class ClientPatch
                 rejoinTextTMP.ForceMeshUpdate();
             }
 
-            AmongUsClient.Instance.NetworkMode = NetworkModes.OnlineGame;
-            AmongUsClient.Instance.StartCoroutine(
-                AmongUsClient.Instance.CoJoinOnlineGameFromCode(targetId)
-            );
+            AmongUsClient.Instance.StartCoroutine(CoDelayedJoin(targetId));
         }));
 
         rejoinButton.gameObject.SetActive(true);
+        // Принудительно вызываем состояние "курсор вне кнопки", чтобы рамка была видна сразу без наведения
+        rejoinButton.ReceiveMouseOut();
     }
 
-    [HarmonyPatch(typeof(PingTracker), nameof(PingTracker.Update))]
+    private static IEnumerator CoDelayedJoin(int targetId)
+    {
+        // Даём анимации точек проиграться перед стартом подключения
+        yield return new WaitForSeconds(0.75f);
+        AmongUsClient.Instance.NetworkMode = NetworkModes.OnlineGame;
+        yield return AmongUsClient.Instance.CoJoinOnlineGameFromCode(targetId);
+    }
+
+    [HarmonyPatch(typeof(SignInStatusComponent), nameof(SignInStatusComponent.Update))]
     [HarmonyPostfix]
-    private static void PingTracker_Update_Postfix()
+    private static void SignInStatusComponent_Update_Postfix()
     {
         if (rejoinButton == null || rejoinTextTMP == null || !rejoinButton.gameObject.activeInHierarchy) return;
 
         if (isRejoining)
         {
             animTimer += Time.deltaTime;
-            if (animTimer >= 0.25f)
+            if (animTimer >= 0.22f)
             {
                 animTimer = 0f;
                 animDots = animDots >= 3 ? 1 : animDots + 1;
