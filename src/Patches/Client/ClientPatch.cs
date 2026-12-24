@@ -160,16 +160,11 @@ internal static class ClientPatch
         rejoinButton.transform.localPosition = friendsButton.transform.localPosition + new Vector3(-2.55f, 0f, 0f);
         rejoinButton.transform.localScale = new Vector3(1f, 0.8f, 1f);
 
-        SpriteRenderer? mainSprite = null;
         foreach (var sr in rejoinButton.GetComponentsInChildren<SpriteRenderer>(true))
         {
             if (sr.drawMode != SpriteDrawMode.Simple)
             {
                 sr.size = new Vector2(2.65f, sr.size.y);
-            }
-            if (mainSprite == null)
-            {
-                mainSprite = sr;
             }
         }
         var boxCollider = rejoinButton.GetComponent<BoxCollider2D>();
@@ -201,12 +196,8 @@ internal static class ClientPatch
                 rect.sizeDelta = new Vector2(2.5f, 0.6f);
             }
 
-            Vector3 localCenter = Vector3.zero;
-            if (mainSprite != null)
-            {
-                localCenter = rejoinButton.transform.InverseTransformPoint(mainSprite.bounds.center);
-            }
-            rejoinTextTMP.transform.localPosition = new Vector3(localCenter.x, localCenter.y, -1f);
+            // Спрайт creditsButton имеет pivot справа, поэтому середина рамки находится ровно в -1.325f
+            rejoinTextTMP.transform.localPosition = new Vector3(-1.325f, 0f, -1f);
 
             rejoinTextTMP.alignment = TextAlignmentOptions.Center;
             rejoinTextTMP.enableWordWrapping = false;
@@ -282,6 +273,7 @@ internal static class ClientPatch
             UpdateRejoinButtonText();
         }
     }
+
     [HarmonyPatch(typeof(SignInStatusComponent), nameof(SignInStatusComponent.SetOnline))]
     [HarmonyPrefix]
     private static bool SignInStatusComponent_SetOnline_Prefix()
