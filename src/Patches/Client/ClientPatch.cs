@@ -56,43 +56,49 @@ internal static class ClientPatch
     [HarmonyPostfix]
     private static void AccountTab_Awake_Postfix(AccountTab __instance)
     {
-        // Apply custom UI colors to the friends button
+        // Применяем цвета BAU только к самой кнопке "Друзья", не клонируя её
         friendsButton = __instance.signInStatusComponent.friendsButton;
-        friendsButton.SetUIColors();
+        if (friendsButton != null)
+        {
+            friendsButton.SetUIColors();
+        }
+    }
 
-        // Создаём кнопку возврата как клон кнопки "Друзья" в том же UI-слое (чтобы она затемнялась вместе с экраном)
-        if (friendsButton == null) return;
+    [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start))]
+    [HarmonyPostfix]
+    private static void MainMenuManager_Start_Postfix(MainMenuManager __instance)
+    {
+        if (__instance.creditsButton == null || friendsButton == null) return;
 
-        var existing = friendsButton.transform.parent.Find("RejoinLastLobbyButton");
+        var parent = friendsButton.transform.parent;
+        var existing = parent.Find("RejoinLastLobbyButton");
         if (existing != null)
         {
             UnityEngine.Object.Destroy(existing.gameObject);
         }
 
-        var cloneObj = UnityEngine.Object.Instantiate(friendsButton, friendsButton.transform.parent);
-        cloneObj.name = "RejoinLastLobbyButton";
+        // Берём чистую кнопку creditsButton как шаблон, но кладём в верхний контейнер рядом с "Друзья"
+        rejoinButton = UnityEngine.Object.Instantiate(__instance.creditsButton, parent);
+        rejoinButton.name = "RejoinLastLobbyButton";
 
-        // Ставим ровно слева от кнопки "Друзья" по твоей стрелке
-        cloneObj.transform.localPosition = friendsButton.transform.localPosition + new Vector3(-2.35f, 0f, 0f);
-        cloneObj.transform.localScale = friendsButton.transform.localScale;
-
-        // Удаляем лишние дочерние иконки (иконку человечка/бейдж), оставляя только фон и текст
-        for (int i = cloneObj.transform.childCount - 1; i >= 0; i--)
+        // Убираем AspectPosition, если он есть на шаблоне, чтобы кнопка не улетала в угол
+        var aspect = rejoinButton.GetComponent<AspectPosition>();
+        if (aspect != null)
         {
-            var child = cloneObj.transform.GetChild(i);
-            if (child.GetComponent<TextMeshPro>() == null && child.GetComponentInChildren<TextMeshPro>() == null)
-            {
-                child.gameObject.SetActive(false);
-            }
+            UnityEngine.Object.Destroy(aspect);
         }
 
-        cloneObj.SetUIColors();
+        // Ставим слева от кнопки "Друзья" на зелёной верхней плашке и уменьшаем размер под плашку
+        rejoinButton.transform.localPosition = friendsButton.transform.localPosition + new Vector3(-2.65f, 0f, 0f);
+        rejoinButton.transform.localScale = new Vector3(0.55f, 0.65f, 1f);
+
+        rejoinButton.gameObject.SetUIColors();
 
         string codeName = InnerNetClientPatch.LastGameId != 0
             ? GameCode.IntToGameName(InnerNetClientPatch.LastGameId)
             : string.Empty;
 
-        var textTMP = cloneObj.GetComponentInChildren<TextMeshPro>(true);
+        var textTMP = rejoinButton.GetComponentInChildren<TextMeshPro>(true);
         if (textTMP != null)
         {
             var translator = textTMP.GetComponent<TextTranslatorTMP>();
@@ -101,12 +107,12 @@ internal static class ClientPatch
                 UnityEngine.Object.Destroy(translator);
             }
 
-            // Центрируем текст по всей ширине кнопки
-            textTMP.transform.localPosition = new Vector3(0f, textTMP.transform.localPosition.y, textTMP.transform.localPosition.z);
+            // Центрируем текст строго по центру кнопки
+            textTMP.transform.localPosition = new Vector3(0f, 0f, textTMP.transform.localPosition.z);
             var rect = textTMP.GetComponent<RectTransform>();
             if (rect != null)
             {
-                rect.sizeDelta = new Vector2(2.1f, rect.sizeDelta.y);
+                rect.sizeDelta = new Vector2(3.6f, rect.sizeDelta.y);
             }
             textTMP.alignment = TextAlignmentOptions.Center;
             textTMP.enableWordWrapping = false;
@@ -117,25 +123,21 @@ internal static class ClientPatch
                 : GetRejoinText("MainMenu.RejoinLastLobby.Empty");
         }
 
-        rejoinButton = cloneObj.GetComponent<PassiveButton>();
-        if (rejoinButton != null)
+        rejoinButton.OnClick = new UnityEngine.UI.Button.ButtonClickedEvent();
+        rejoinButton.OnClick.AddListener((Action)(() =>
         {
-            rejoinButton.OnClick = new UnityEngine.UI.Button.ButtonClickedEvent();
-            rejoinButton.OnClick.AddListener((Action)(() =>
+            if (InnerNetClientPatch.LastGameId == 0)
             {
-                if (InnerNetClientPatch.LastGameId == 0)
-                {
-                    Utils.ShowPopUp(GetRejoinText("MainMenu.RejoinLastLobby.NotFound"));
-                    return;
-                }
+                Utils.ShowPopUp(GetRejoinText("MainMenu.RejoinLastLobby.NotFound"));
+                return;
+            }
 
-                AmongUsClient.Instance.StartCoroutine(
-                    AmongUsClient.Instance.CoJoinOnlineGameFromCode(InnerNetClientPatch.LastGameId)
-                );
-            }));
-        }
+            AmongUsClient.Instance.StartCoroutine(
+                AmongUsClient.Instance.CoJoinOnlineGameFromCode(InnerNetClientPatch.LastGameId)
+            );
+        }));
 
-        cloneObj.SetActive(true);
+        rejoinButton.gameObject.SetActive(true);
     }
 
     [HarmonyPatch(typeof(SignInStatusComponent), nameof(SignInStatusComponent.SetOnline))]
