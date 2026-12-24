@@ -161,5 +161,8 @@
   "Game.Summary.Result.Sabotage": "Sabotage",
   "Game.Summary.Result.CrematesDisconnected": "Cremates Disconnected",
   "Game.Summary.Result.TimeOut": "Time Out",
-  "Game.Summary.Result.NoSurvivors": "No Survivors"
+  "Game.Summary.Result.NoSurvivors": "No Survivors",
+    "MainMenu.RejoinLastLobby": "Rejoin ({0})",
+  "MainMenu.RejoinLastLobby.Empty": "Rejoin Last Lobby",
+  "MainMenu.RejoinLastLobby.NotFound": "<color=#ff2200><b>No previous lobby found!</b></color>\nJoin an online lobby first."
 }
