@@ -210,13 +210,6 @@ internal static class ClientPatch
             rect.anchoredPosition = Vector2.zero;
         }
 
-        // Обновляем ссылку на новый текст в ButtonRolloverHandler, чтобы не было NullReference при наведении
-        var rollover = rejoinButton.GetComponent<ButtonRolloverHandler>();
-        if (rollover != null)
-        {
-            rollover.Target = rejoinTextTMP;
-        }
-
         rejoinButton.gameObject.SetUIColors();
 
         lastLangId = (int)Translator.GetTargetLanguageId();
@@ -251,13 +244,11 @@ internal static class ClientPatch
         }));
 
         rejoinButton.gameObject.SetActive(true);
-        // Принудительно вызываем состояние "курсор вне кнопки", чтобы рамка была видна сразу без наведения
         rejoinButton.ReceiveMouseOut();
     }
 
     private static IEnumerator CoDelayedJoin(int targetId)
     {
-        // Даём анимации точек проиграться перед стартом подключения
         yield return new WaitForSeconds(0.75f);
         AmongUsClient.Instance.NetworkMode = NetworkModes.OnlineGame;
         yield return AmongUsClient.Instance.CoJoinOnlineGameFromCode(targetId);
