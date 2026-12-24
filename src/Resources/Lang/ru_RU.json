@@ -46,7 +46,7 @@
   "AntiCheat.InvalidActionRPC": "Невалидный Action RPC: {0}",
   "AntiCheat.InvalidSetRPC": "Невалидный Set RPC: {0}",
   "Player.Friend": "Друг",
-    "MainMenu.RejoinLastLobby": "Вернуться ({0})",
+  "MainMenu.RejoinLastLobby": "Вернуться ({0})",
   "MainMenu.RejoinLastLobby.Empty": "В прошлое лобби",
   "MainMenu.RejoinLastLobby.NotFound": "<color=#ff2200><b>Прошлое лобби не найдено!</b></color>\nСначала зайдите в онлайн-комнату."
 }
