@@ -63,6 +63,9 @@ internal static class ClientPatch
     [HarmonyPostfix]
     private static void LobbyBehaviour_Start_Postfix()
     {
+        // Скрываем полосу загрузки, когда уже зашли в лобби
+        CustomLoadingBarManager.ToggleLoadingBar(false);
+
         if (AmongUsClient.Instance != null && AmongUsClient.Instance.GameId != 0 && AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame)
         {
             SavedLastGameId = AmongUsClient.Instance.GameId;
@@ -102,9 +105,23 @@ internal static class ClientPatch
             UnityEngine.Object.Destroy(aspect);
         }
 
-        // Увеличиваем ширину и высоту кнопки, чуть сдвигаем левее от кнопки "Друзья"
-        rejoinButton.transform.localPosition = friendsButton.transform.localPosition + new Vector3(-2.95f, 0f, 0f);
-        rejoinButton.transform.localScale = new Vector3(0.85f, 0.78f, 1f);
+        // Ставим аккуратно слева от кнопки "Друзья" с нормальным масштабом
+        rejoinButton.transform.localPosition = friendsButton.transform.localPosition + new Vector3(-2.75f, 0f, 0f);
+        rejoinButton.transform.localScale = new Vector3(1f, 0.8f, 1f);
+
+        // Расширяем сам спрайт и коллайдер кнопки, чтобы текст помещался с запасом
+        foreach (var sr in rejoinButton.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (sr.drawMode != SpriteDrawMode.Simple)
+            {
+                sr.size = new Vector2(3.4f, sr.size.y);
+            }
+        }
+        var boxCollider = rejoinButton.GetComponent<BoxCollider2D>();
+        if (boxCollider != null)
+        {
+            boxCollider.size = new Vector2(3.4f, boxCollider.size.y);
+        }
 
         rejoinButton.gameObject.SetUIColors();
 
@@ -126,11 +143,12 @@ internal static class ClientPatch
             var rect = textTMP.GetComponent<RectTransform>();
             if (rect != null)
             {
-                rect.sizeDelta = new Vector2(4.2f, rect.sizeDelta.y);
+                rect.sizeDelta = new Vector2(3.2f, rect.sizeDelta.y);
             }
             textTMP.alignment = TextAlignmentOptions.Center;
             textTMP.enableWordWrapping = false;
             textTMP.overflowMode = TextOverflowModes.Overflow;
+            textTMP.fontSize = 2.6f;
 
             textTMP.text = !string.IsNullOrEmpty(codeName)
                 ? GetRejoinText("MainMenu.RejoinLastLobby", codeName)
@@ -146,6 +164,21 @@ internal static class ClientPatch
                 Utils.ShowPopUp(GetRejoinText("MainMenu.RejoinLastLobby.NotFound"));
                 return;
             }
+
+            // Блокируем повторный клик и показываем анимацию/прогресс подключения
+            rejoinButton.enabled = false;
+            if (textTMP != null)
+            {
+                textTMP.text = $"{GameCode.IntToGameName(targetId)}...";
+            }
+
+            if (DestroyableSingleton<AccountManager>.InstanceExists)
+            {
+                DestroyableSingleton<AccountManager>.Instance.ShowWaitingForJoin();
+            }
+
+            CustomLoadingBarManager.ToggleLoadingBar(true);
+            CustomLoadingBarManager.SetLoadingPercent(50f, $"Rejoining {GameCode.IntToGameName(targetId)}...");
 
             AmongUsClient.Instance.StartCoroutine(
                 AmongUsClient.Instance.CoJoinOnlineGameFromCode(targetId)
@@ -193,6 +226,7 @@ internal static class ClientPatch
 
         return true;
     }
+
     [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.ExitGame))]
     [HarmonyPrefix]
     private static void AmongUsClient_ExitGame_Prefix(AmongUsClient __instance)
@@ -293,6 +327,7 @@ internal static class ClientPatch
         yield return new WaitForSeconds(0.25f);
         CustomLoadingBarManager.ToggleLoadingBar(false);
     }
+
     private static IEnumerator CoLoadingHost()
     {
         var client = AmongUsClient.Instance.GetClient(AmongUsClient.Instance.ClientId);
@@ -411,3 +446,4 @@ internal static class ClientPatch
         }
     }
 }
+
