@@ -42,6 +42,25 @@ internal static class ClientPatch
         __instance.signInStatusComponent.friendsButton.SetUIColors();
     }
 
+    private static string GetRejoinText(string key, params string[] formatting)
+    {
+        int langId = (int)Translator.GetTargetLanguageId();
+        if (Translator.TranslateMaps.TryGetValue(key, out var map) &&
+            map.TryGetValue(langId, out var text) && !string.IsNullOrEmpty(text))
+        {
+            return formatting.Length > 0 ? string.Format(text, formatting) : text;
+        }
+
+        // Запасной вариант на английском, если ключ не найден
+        if (Translator.TranslateMaps.TryGetValue(key, out var enMap) &&
+            enMap.TryGetValue((int)SupportedLangs.English, out var enText))
+        {
+            return formatting.Length > 0 ? string.Format(enText, formatting) : enText;
+        }
+
+        return key;
+    }
+
     [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start))]
     [HarmonyPostfix]
     private static void MainMenuManager_Start_Postfix(MainMenuManager __instance)
@@ -72,8 +91,8 @@ internal static class ClientPatch
             }
 
             textTMP.text = !string.IsNullOrEmpty(codeName)
-                ? string.Format(Translator.GetString("MainMenu.RejoinLastLobby"), codeName)
-                : Translator.GetString("MainMenu.RejoinLastLobby.Empty");
+                ? GetRejoinText("MainMenu.RejoinLastLobby", codeName)
+                : GetRejoinText("MainMenu.RejoinLastLobby.Empty");
         }
 
         rejoinButton.OnClick = new UnityEngine.UI.Button.ButtonClickedEvent();
@@ -81,7 +100,7 @@ internal static class ClientPatch
         {
             if (InnerNetClientPatch.LastGameId == 0)
             {
-                Utils.ShowPopUp(Translator.GetString("MainMenu.RejoinLastLobby.NotFound"));
+                Utils.ShowPopUp(GetRejoinText("MainMenu.RejoinLastLobby.NotFound"));
                 return;
             }
 
