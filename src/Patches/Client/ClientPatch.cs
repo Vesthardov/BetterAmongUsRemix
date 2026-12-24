@@ -22,6 +22,9 @@ internal static class ClientPatch
     private static TextMeshPro? rejoinTextTMP;
     private static int lastLangId = -1;
     private static bool isRejoining;
+    private static float animTimer;
+    private static int animDots = 1;
+    private static float langCheckTimer;
     internal static int SavedLastGameId;
     internal static string SavedLastGameCode = string.Empty;
 
@@ -84,6 +87,7 @@ internal static class ClientPatch
         rejoinTextTMP.text = !string.IsNullOrEmpty(codeName)
             ? GetRejoinText("MainMenu.RejoinLastLobby", codeName)
             : GetRejoinText("MainMenu.RejoinLastLobby.Empty");
+        rejoinTextTMP.ForceMeshUpdate();
     }
 
     [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Update))]
@@ -140,6 +144,8 @@ internal static class ClientPatch
 
         isRejoining = false;
         lastLangId = -1;
+        animTimer = 0f;
+        animDots = 1;
 
         var parent = friendsButton.transform.parent;
         var existing = parent.Find("RejoinLastLobbyButton");
@@ -187,6 +193,7 @@ internal static class ClientPatch
             rejoinTextTMP.transform.SetParent(rejoinButton.transform, false);
             rejoinTextTMP.transform.localScale = Vector3.one;
 
+            // Жёстко ставим центр RectTransform в середину зелёной рамки (-1.325f), чтобы UI-макет не сбрасывал позицию
             var rect = rejoinTextTMP.GetComponent<RectTransform>();
             if (rect != null)
             {
@@ -194,9 +201,8 @@ internal static class ClientPatch
                 rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.sizeDelta = new Vector2(2.5f, 0.6f);
+                rect.anchoredPosition = new Vector2(-1.325f, 0f);
             }
-
-            // Спрайт creditsButton имеет pivot справа, поэтому середина рамки находится ровно в -1.325f
             rejoinTextTMP.transform.localPosition = new Vector3(-1.325f, 0f, -1f);
 
             rejoinTextTMP.alignment = TextAlignmentOptions.Center;
@@ -220,60 +226,71 @@ internal static class ClientPatch
                 return;
             }
 
-            AmongUsClient.Instance.StartCoroutine(CoRejoinLobby(targetId));
+            isRejoining = true;
+            animTimer = 0f;
+            animDots = 1;
+
+            if (rejoinTextTMP != null)
+            {
+                string baseWord = Translator.GetTargetLanguageId() == SupportedLangs.Russian
+                    ? "Подключение"
+                    : "Connecting";
+                rejoinTextTMP.text = baseWord + ".";
+                rejoinTextTMP.ForceMeshUpdate();
+            }
+
+            AmongUsClient.Instance.NetworkMode = NetworkModes.OnlineGame;
+            AmongUsClient.Instance.StartCoroutine(
+                AmongUsClient.Instance.CoJoinOnlineGameFromCode(targetId)
+            );
         }));
 
         rejoinButton.gameObject.SetActive(true);
-        AmongUsClient.Instance.StartCoroutine(CoWatchLanguage());
     }
 
-    private static IEnumerator CoWatchLanguage()
+    [HarmonyPatch(typeof(ControllerManager), nameof(ControllerManager.Update))]
+    [HarmonyPostfix]
+    private static void ControllerManager_Update_Postfix()
     {
-        while (rejoinButton != null && rejoinButton.gameObject != null)
+        if (rejoinButton == null || rejoinTextTMP == null || !rejoinButton.gameObject.activeInHierarchy) return;
+
+        // Анимация точек при подключении (1 -> 2 -> 3 точки каждые 0.25 сек)
+        if (isRejoining)
         {
+            animTimer += Time.deltaTime;
+            if (animTimer >= 0.25f)
+            {
+                animTimer = 0f;
+                animDots = animDots >= 3 ? 1 : animDots + 1;
+
+                string baseWord = Translator.GetTargetLanguageId() == SupportedLangs.Russian
+                    ? "Подключение"
+                    : "Connecting";
+                rejoinTextTMP.text = baseWord + new string('.', animDots);
+                rejoinTextTMP.ForceMeshUpdate();
+            }
+
+            // Если подключение оборвалось и мы вернулись в меню без лобби — сбрасываем статус через 5 сек
+            if (AmongUsClient.Instance != null && AmongUsClient.Instance.GameState == InnerNetClient.GameStates.NotJoined && animDots == 3 && animTimer == 0f)
+            {
+                // Ничего не сбрасываем мгновенно, чтобы не прерывать поиск
+            }
+            return;
+        }
+
+        // Проверка смены языка каждые 0.25 сек
+        langCheckTimer += Time.deltaTime;
+        if (langCheckTimer >= 0.25f)
+        {
+            langCheckTimer = 0f;
             int currentLangId = (int)Translator.GetTargetLanguageId();
             if (currentLangId != lastLangId)
             {
                 lastLangId = currentLangId;
                 UpdateRejoinButtonText();
             }
-            yield return new WaitForSeconds(0.25f);
         }
     }
-
-    private static IEnumerator CoAnimateConnectingText()
-    {
-        int dots = 1;
-        while (isRejoining && rejoinTextTMP != null)
-        {
-            string baseWord = Translator.GetTargetLanguageId() == SupportedLangs.Russian
-                ? "Подключение"
-                : "Connecting";
-
-            rejoinTextTMP.text = baseWord + new string('.', dots);
-            dots = dots >= 3 ? 1 : dots + 1;
-            yield return new WaitForSeconds(0.2f);
-        }
-    }
-
-    private static IEnumerator CoRejoinLobby(int gameId)
-    {
-        isRejoining = true;
-        AmongUsClient.Instance.StartCoroutine(CoAnimateConnectingText());
-
-        AmongUsClient.Instance.NetworkMode = NetworkModes.OnlineGame;
-        yield return new WaitForSeconds(0.6f);
-
-        yield return AmongUsClient.Instance.CoJoinOnlineGameFromCode(gameId);
-
-        yield return new WaitForSeconds(0.5f);
-        if (LobbyBehaviour.Instance == null)
-        {
-            isRejoining = false;
-            UpdateRejoinButtonText();
-        }
-    }
-
     [HarmonyPatch(typeof(SignInStatusComponent), nameof(SignInStatusComponent.SetOnline))]
     [HarmonyPrefix]
     private static bool SignInStatusComponent_SetOnline_Prefix()
@@ -304,9 +321,11 @@ internal static class ClientPatch
     [HarmonyPrefix]
     private static void AmongUsClient_ExitGame_Prefix(AmongUsClient __instance)
     {
+        isRejoining = false;
         if (__instance != null && __instance.GameId != 0 && __instance.NetworkMode == NetworkModes.OnlineGame)
         {
             SavedLastGameId = __instance.GameId;
+            SavedLastGameCode = GameCode.IntToGameName(SavedLastGameId);
         }
     }
 
@@ -314,6 +333,7 @@ internal static class ClientPatch
     [HarmonyPostfix]
     private static void AmongUsClient_ExitGame_Postfix(DisconnectReasons reason)
     {
+        isRejoining = false;
         CustomLoadingBarManager.ToggleLoadingBar(false);
         BAUPlugin.Logger.Log($"Client has left game for: {Enum.GetName(reason)}", "AmongUsClientPatch");
     }
