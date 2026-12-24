@@ -201,7 +201,6 @@ internal static class ClientPatch
                 rect.sizeDelta = new Vector2(2.5f, 0.6f);
             }
 
-            // Вычисляем реальный геометрический центр спрайта кнопки, чтобы текст встал строго посередине
             Vector3 localCenter = Vector3.zero;
             if (mainSprite != null)
             {
@@ -230,11 +229,11 @@ internal static class ClientPatch
                 return;
             }
 
-            AmongUsClient.Instance.StartCoroutine(CoRejoinLobby(targetId).WrapToIl2Cpp());
+            AmongUsClient.Instance.StartCoroutine(CoRejoinLobby(targetId));
         }));
 
         rejoinButton.gameObject.SetActive(true);
-        AmongUsClient.Instance.StartCoroutine(CoWatchLanguage().WrapToIl2Cpp());
+        AmongUsClient.Instance.StartCoroutine(CoWatchLanguage());
     }
 
     private static IEnumerator CoWatchLanguage()
@@ -269,10 +268,9 @@ internal static class ClientPatch
     private static IEnumerator CoRejoinLobby(int gameId)
     {
         isRejoining = true;
-        AmongUsClient.Instance.StartCoroutine(CoAnimateConnectingText().WrapToIl2Cpp());
+        AmongUsClient.Instance.StartCoroutine(CoAnimateConnectingText());
 
         AmongUsClient.Instance.NetworkMode = NetworkModes.OnlineGame;
-        // Даём анимации прокрутиться 1-2-3 точки перед самим переходом
         yield return new WaitForSeconds(0.6f);
 
         yield return AmongUsClient.Instance.CoJoinOnlineGameFromCode(gameId);
