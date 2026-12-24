@@ -1,4 +1,4 @@
-﻿using BetterAmongUs.Data;
+using BetterAmongUs.Data;
 using BetterAmongUs.Utilities;
 using BetterAmongUs.Managers;
 using BetterAmongUs.Modules;
@@ -12,6 +12,19 @@ namespace BetterAmongUs.Patches.Client;
 [HarmonyPatch]
 internal static class InnerNetClientPatch
 {
+    internal static int LastGameId { get; private set; } = 0;
+
+    [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.OnGameJoined))]
+    [HarmonyPostfix]
+    private static void InnerNetClient_OnGameJoined_Postfix(InnerNetClient __instance)
+    {
+        if (__instance.NetworkMode == NetworkModes.OnlineGame && __instance.GameId != 0)
+        {
+            LastGameId = __instance.GameId;
+            BAUPlugin.Logger.Log($"Saved last lobby code: {GameCode.IntToGameName(LastGameId)} ({LastGameId})", "InnerNetClientPatch");
+        }
+    }
+
     [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.SendOrDisconnect))]
     [HarmonyPrefix]
     private static bool InnerNetClient_SendOrDisconnect_Prefix(InnerNetClient __instance, MessageWriter msg)
