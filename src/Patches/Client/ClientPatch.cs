@@ -63,7 +63,6 @@ internal static class ClientPatch
     [HarmonyPostfix]
     private static void LobbyBehaviour_Start_Postfix()
     {
-        // Скрываем полосу загрузки, когда уже зашли в лобби
         CustomLoadingBarManager.ToggleLoadingBar(false);
 
         if (AmongUsClient.Instance != null && AmongUsClient.Instance.GameId != 0 && AmongUsClient.Instance.NetworkMode == NetworkModes.OnlineGame)
@@ -105,11 +104,9 @@ internal static class ClientPatch
             UnityEngine.Object.Destroy(aspect);
         }
 
-        // Ставим аккуратно слева от кнопки "Друзья" с нормальным масштабом
         rejoinButton.transform.localPosition = friendsButton.transform.localPosition + new Vector3(-2.75f, 0f, 0f);
         rejoinButton.transform.localScale = new Vector3(1f, 0.8f, 1f);
 
-        // Расширяем сам спрайт и коллайдер кнопки, чтобы текст помещался с запасом
         foreach (var sr in rejoinButton.GetComponentsInChildren<SpriteRenderer>(true))
         {
             if (sr.drawMode != SpriteDrawMode.Simple)
@@ -165,18 +162,13 @@ internal static class ClientPatch
                 return;
             }
 
-            // Блокируем повторный клик и показываем анимацию/прогресс подключения
             rejoinButton.enabled = false;
             if (textTMP != null)
             {
                 textTMP.text = $"{GameCode.IntToGameName(targetId)}...";
             }
 
-            if (DestroyableSingleton<AccountManager>.InstanceExists)
-            {
-                DestroyableSingleton<AccountManager>.Instance.ShowWaitingForJoin();
-            }
-
+            // Показываем фирменную полосу загрузки BAU при подключении
             CustomLoadingBarManager.ToggleLoadingBar(true);
             CustomLoadingBarManager.SetLoadingPercent(50f, $"Rejoining {GameCode.IntToGameName(targetId)}...");
 
@@ -226,7 +218,6 @@ internal static class ClientPatch
 
         return true;
     }
-
     [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.ExitGame))]
     [HarmonyPrefix]
     private static void AmongUsClient_ExitGame_Prefix(AmongUsClient __instance)
