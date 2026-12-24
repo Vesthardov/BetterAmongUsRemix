@@ -254,9 +254,9 @@ internal static class ClientPatch
         yield return AmongUsClient.Instance.CoJoinOnlineGameFromCode(targetId);
     }
 
-    [HarmonyPatch(typeof(SignInStatusComponent), nameof(SignInStatusComponent.Update))]
+    [HarmonyPatch(typeof(AspectPosition), nameof(AspectPosition.Update))]
     [HarmonyPostfix]
-    private static void SignInStatusComponent_Update_Postfix()
+    private static void AspectPosition_Update_Postfix()
     {
         if (rejoinButton == null || rejoinTextTMP == null || !rejoinButton.gameObject.activeInHierarchy) return;
 
