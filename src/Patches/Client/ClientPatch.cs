@@ -72,20 +72,25 @@ internal static class ClientPatch
         rejoinButton = UnityEngine.Object.Instantiate(template, __instance.transform);
         rejoinButton.name = "RejoinLastLobbyButton";
 
-        // Размещаем в верхней правой части экрана, слева от кнопки "Друзья"
-        rejoinButton.transform.localPosition = new Vector3(1.85f, 2.55f, -5f);
-        rejoinButton.transform.localScale = new Vector3(1.15f, 1.15f, 1f);
+        // Размещаем наверху на зелёной полосе, слева от кнопки "Друзья"
+        rejoinButton.transform.localPosition = new Vector3(2.15f, 2.65f, -50f);
+        rejoinButton.transform.localScale = new Vector3(1.1f, 1.1f, 1f);
 
-        // Применяем фирменную палитру BAU
+        // Применяем фирменную палитру BAU и поднимаем слой рендера поверх панелей
         rejoinButton.gameObject.SetUIColors();
+        foreach (var sr in rejoinButton.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            sr.sortingOrder = 50;
+        }
 
         string codeName = InnerNetClientPatch.LastGameId != 0
             ? GameCode.IntToGameName(InnerNetClientPatch.LastGameId)
             : string.Empty;
 
-        var textTMP = rejoinButton.GetComponentInChildren<TextMeshPro>();
+        var textTMP = rejoinButton.GetComponentInChildren<TextMeshPro>(true);
         if (textTMP != null)
         {
+            textTMP.sortingOrder = 51;
             var translator = textTMP.GetComponent<TextTranslatorTMP>();
             if (translator != null)
             {
