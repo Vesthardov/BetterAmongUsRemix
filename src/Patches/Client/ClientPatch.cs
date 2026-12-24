@@ -1,4 +1,4 @@
-﻿using BepInEx.Unity.IL2CPP.Utils;
+using BepInEx.Unity.IL2CPP.Utils;
 using BetterAmongUs.Managers;
 using BetterAmongUs.Modules;
 using BetterAmongUs.Modules.Support;
@@ -8,6 +8,7 @@ using BetterAmongUs.Utilities.Extension;
 using HarmonyLib;
 using InnerNet;
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -17,11 +18,18 @@ namespace BetterAmongUs.Patches.Client;
 internal static class ClientPatch
 {
     private static GameObject? friendsButton;
+    private static PassiveButton? rejoinButton;
+
     internal static void Unpatch()
     {
         if (friendsButton != null)
         {
             friendsButton.SetSpriteColors(Color.white);
+        }
+
+        if (rejoinButton != null)
+        {
+            rejoinButton.gameObject.SetSpriteColors(Color.white);
         }
     }
 
@@ -32,6 +40,58 @@ internal static class ClientPatch
         // Apply custom UI colors to the friends button
         friendsButton = __instance.signInStatusComponent.friendsButton;
         __instance.signInStatusComponent.friendsButton.SetUIColors();
+    }
+
+    [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start))]
+    [HarmonyPostfix]
+    private static void MainMenuManager_Start_Postfix(MainMenuManager __instance)
+    {
+        if (__instance.creditsButton == null) return;
+
+        var template = __instance.creditsButton;
+        rejoinButton = UnityEngine.Object.Instantiate(template, template.transform.parent);
+        rejoinButton.name = "RejoinLastLobbyButton";
+
+        // Размещаем кнопку чуть выше кнопки Credits
+        rejoinButton.transform.localPosition = template.transform.localPosition + new Vector3(0f, 0.55f, 0f);
+
+        // Применяем фирменную палитру BAU
+        rejoinButton.gameObject.SetUIColors();
+
+        string codeName = InnerNetClientPatch.LastGameId != 0
+            ? GameCode.IntToGameName(InnerNetClientPatch.LastGameId)
+            : string.Empty;
+
+        var textTMP = rejoinButton.GetComponentInChildren<TextMeshPro>();
+        if (textTMP != null)
+        {
+            var translator = textTMP.GetComponent<TextTranslatorTMP>();
+            if (translator != null)
+            {
+                UnityEngine.Object.Destroy(translator);
+            }
+
+            textTMP.text = !string.IsNullOrEmpty(codeName)
+                ? string.Format(Translator.GetString("MainMenu.RejoinLastLobby"), codeName)
+                : Translator.GetString("MainMenu.RejoinLastLobby.Empty");
+        }
+
+        rejoinButton.OnClick = new UnityEngine.UI.Button.ButtonClickedEvent();
+        rejoinButton.OnClick.AddListener((Action)(() =>
+        {
+            if (InnerNetClientPatch.LastGameId == 0)
+            {
+                Utils.ShowPopUp(Translator.GetString("MainMenu.RejoinLastLobby.NotFound"));
+                return;
+            }
+
+            AmongUsClient.Instance.StartCoroutine(
+                AmongUsClient.Instance.CoJoinOnlineGameFromCode(InnerNetClientPatch.LastGameId)
+            );
+        }));
+
+        // Скрываем кнопку, если в этой сессии ещё не заходили в онлайн-лобби
+        rejoinButton.gameObject.SetActive(InnerNetClientPatch.LastGameId != 0);
     }
 
     [HarmonyPatch(typeof(SignInStatusComponent), nameof(SignInStatusComponent.SetOnline))]
@@ -78,7 +138,6 @@ internal static class ClientPatch
 
         return true;
     }
-
     [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.ExitGame))]
     [HarmonyPostfix]
     private static void AmongUsClient_ExitGame_Postfix(DisconnectReasons reason)
@@ -96,7 +155,6 @@ internal static class ClientPatch
         // Preserve all player GameObjects during scene transitions
         __instance.StartCoroutine(CoMovePlayerData());
     }
-
 
     private static IEnumerator CoMovePlayerData()
     {
@@ -170,7 +228,6 @@ internal static class ClientPatch
         yield return new WaitForSeconds(0.25f);
         CustomLoadingBarManager.ToggleLoadingBar(false);
     }
-
     private static IEnumerator CoLoadingHost()
     {
         var client = AmongUsClient.Instance.GetClient(AmongUsClient.Instance.ClientId);
